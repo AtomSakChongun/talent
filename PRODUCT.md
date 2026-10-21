@@ -31,8 +31,13 @@ Matching is evidence-based, not a black box: every recommendation shows its reas
 ## Capabilities and Constraints
 
 - Next.js App Router, feature-based structure (`docs/FRONTEND_STRUCTURE.md`); no backend yet, all data from `src/lib/mock-db.ts` and in-memory client stores that reset on reload.
-- Roles are switched with a dropdown; there is no authentication yet.
+- Sign-in is mocked: work email on the company domain (`src/config/auth.ts`) plus a shared demo password, with a signed httpOnly session cookie. The role comes from the account; a "Demo · view as" switcher can preview other roles.
 - Open decisions (`docs/REQUIREMENTS.md` §9): whether a Manager must approve before an invitation reaches the employee; whether employees can always decline; whether leads staff only within their own team; whether leads can adjust matching weights; who verifies skills.
+
+## Brand Commitments
+
+- TalentMatch is Sirisoft Public Company Limited's internal tool. The Sirisoft logo (`src/assets/brand/sirisoft-logo.png`, white wordmark) appears only on dark surfaces; the S mark is the favicon (`src/app/icon.png`).
+- Sign-in is limited to @sirisoft.co.th work emails (`src/config/auth.ts`).
 
 ## Evidence on Hand
 

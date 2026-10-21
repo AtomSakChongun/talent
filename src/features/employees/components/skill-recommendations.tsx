@@ -36,9 +36,6 @@ export function SkillRecommendations({
 
   return (
     <aside className="card skill-guidance">
-      <div className="summary-icon">
-        <Icon name="sparkles" />
-      </div>
       <h2>Skills in demand</h2>
       <p>Required by open projects but not on this profile yet.</p>
       {recommendations.length ? (

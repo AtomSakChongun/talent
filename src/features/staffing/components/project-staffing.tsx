@@ -7,10 +7,11 @@ import { Pagination } from "@/components/ui/pagination";
 import { Toast } from "@/components/ui/toast";
 import { paths } from "@/config/paths";
 import { usePagination } from "@/hooks/use-pagination";
+import { useEmployees } from "@/stores/employees-store";
 import { useProjects } from "@/stores/projects-store";
 import { useRole } from "@/stores/role-store";
 import { useSkilledEmployees } from "@/stores/skills-store";
-import type { Employee, Person, Project } from "@/types/models";
+import type { Person, Project } from "@/types/models";
 import { useProjectStaffing } from "../hooks/use-project-staffing";
 import { formatNames } from "../utils/format-names";
 import { AssignmentCard } from "./assignment-card";
@@ -18,32 +19,23 @@ import { DecisionPanel } from "./decision-panel";
 import { MatchCard } from "./match-card";
 import { ProjectTeam } from "./project-team";
 import { RequirementCoverage } from "./requirement-coverage";
+import { ScoreLegend } from "./score-breakdown";
 
 export function ProjectStaffing({
   projectId,
-  employees,
   lead,
 }: {
   projectId: number;
-  employees: Employee[];
   lead: Person;
 }) {
   const { projects } = useProjects();
   const project = projects.find((item) => item.id === projectId);
   if (!project) return null;
-  return <Staffing project={project} employees={employees} lead={lead} />;
+  return <Staffing project={project} lead={lead} />;
 }
 
-function Staffing({
-  project,
-  employees: baseEmployees,
-  lead,
-}: {
-  project: Project;
-  employees: Employee[];
-  lead: Person;
-}) {
-  const employees = useSkilledEmployees(baseEmployees);
+function Staffing({ project, lead }: { project: Project; lead: Person }) {
+  const employees = useSkilledEmployees(useEmployees().employees);
   const { role } = useRole();
   const { selectProject } = useProjects();
   const staffing = useProjectStaffing(project, employees, lead);
@@ -132,9 +124,7 @@ function Staffing({
               <div className="assignment-title">
                 <div>
                   <h2 id="recommended-heading">Recommended for this project</h2>
-                  <p>
-                    Ranked by required skills, current projects and experience.
-                  </p>
+                  <ScoreLegend />
                 </div>
                 <Link
                   className="text-button"

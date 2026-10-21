@@ -1,10 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { SessionUser } from "@/types/models";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  user,
+  logoutAction,
+  children,
+}: {
+  user: SessionUser;
+  logoutAction: () => Promise<void>;
+  children: ReactNode;
+}) {
   const [mobileNav, setMobileNav] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -34,7 +43,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <Sidebar ref={sidebarRef} mobileOpen={mobileNav} onClose={closeNav} />
+      <Sidebar
+        ref={sidebarRef}
+        user={user}
+        logoutAction={logoutAction}
+        mobileOpen={mobileNav}
+        onClose={closeNav}
+      />
       {mobileNav && (
         <button
           className="nav-overlay"

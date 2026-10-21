@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { ShortlistProvider } from "@/features/staffing/stores/shortlist-store";
 import { AssignmentsProvider } from "@/stores/assignments-store";
+import { EmployeesProvider } from "@/stores/employees-store";
 import { ProjectsProvider } from "@/stores/projects-store";
 import { RoleProvider } from "@/stores/role-store";
 import { SkillsProvider } from "@/stores/skills-store";
@@ -11,35 +12,39 @@ import type {
   Employee,
   EmployeeSkill,
   Project,
+  SessionUser,
 } from "@/types/models";
 
 export function AppProvider({
+  user,
   initialProjects,
   initialAssignments,
   initialSkills,
-  employees,
+  initialEmployees,
   currentEmployeeId,
   children,
 }: {
+  user: SessionUser;
   initialProjects: Project[];
   initialAssignments: Assignment[];
   initialSkills: Record<number, EmployeeSkill[]>;
-  employees: Employee[];
+  initialEmployees: Employee[];
   currentEmployeeId: number;
   children: ReactNode;
 }) {
   return (
-    <RoleProvider>
+    <RoleProvider initialRole={user.role}>
       <ProjectsProvider initialProjects={initialProjects}>
-        <AssignmentsProvider
-          initialAssignments={initialAssignments}
-          employees={employees}
-          currentEmployeeId={currentEmployeeId}
-        >
-          <SkillsProvider initialSkills={initialSkills}>
-            <ShortlistProvider>{children}</ShortlistProvider>
-          </SkillsProvider>
-        </AssignmentsProvider>
+        <EmployeesProvider initialEmployees={initialEmployees}>
+          <AssignmentsProvider
+            initialAssignments={initialAssignments}
+            currentEmployeeId={currentEmployeeId}
+          >
+            <SkillsProvider initialSkills={initialSkills}>
+              <ShortlistProvider>{children}</ShortlistProvider>
+            </SkillsProvider>
+          </AssignmentsProvider>
+        </EmployeesProvider>
       </ProjectsProvider>
     </RoleProvider>
   );

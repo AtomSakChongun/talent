@@ -1,7 +1,10 @@
 export const paths = {
+  login: "/login",
   dashboard: "/dashboard",
   talent: "/talent",
+  newEmployee: "/talent/new",
   employee: (id: number) => `/talent/${id}`,
+  editEmployee: (id: number) => `/talent/${id}/edit`,
   employeeSkills: (id: number) => `/talent/${id}/skills`,
   myProfile: "/my-profile",
   myAssignments: "/my-assignments",
@@ -10,3 +13,8 @@ export const paths = {
   matching: "/matching",
   assignments: "/assignments",
 };
+
+// Where each role lands after signing in.
+export function homeFor(role: "Manager" | "Lead" | "Employee") {
+  return role === "Employee" ? paths.myAssignments : paths.dashboard;
+}

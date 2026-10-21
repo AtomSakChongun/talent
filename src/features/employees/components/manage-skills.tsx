@@ -5,16 +5,35 @@ import { BackLink } from "@/components/ui/back-link";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
+import { Toast } from "@/components/ui/toast";
 import { paths } from "@/config/paths";
+import { useEmployees } from "@/stores/employees-store";
 import { useRole } from "@/stores/role-store";
 import { useSkills } from "@/stores/skills-store";
 import type { Employee, EmployeeSkill } from "@/types/models";
 import type { ManagedSkill } from "../types";
 import { AddSkillForm } from "./add-skill-form";
+import { EmployeeNotFound } from "./employee-not-found";
 import { ManagedSkillCard } from "./managed-skill-card";
 import { SkillRecommendations } from "./skill-recommendations";
 
-export function ManageSkills({ employee }: { employee: Employee }) {
+export function ManageSkills({ employeeId }: { employeeId: number }) {
+  const { employeeById, notice, clearNotice } = useEmployees();
+  const employee = employeeById(employeeId);
+  if (!employee) return <EmployeeNotFound />;
+  return (
+    <>
+      {/* Keyed so the draft resets when the person changes. */}
+      <SkillsEditor key={employee.id} employee={employee} />
+      <Toast
+        message={notice?.employeeId === employee.id ? notice.text : null}
+        onDismiss={clearNotice}
+      />
+    </>
+  );
+}
+
+function SkillsEditor({ employee }: { employee: Employee }) {
   const { role } = useRole();
   const { skillsOf, saveSkills } = useSkills();
   // Edits are a draft until saved; the store is what every other screen reads.
@@ -164,7 +183,10 @@ export function ManageSkills({ employee }: { employee: Employee }) {
                 (item) => ({ value: item, label: item }),
               )}
             />
-            <button className="button secondary" onClick={() => setShowAdd(true)}>
+            <button
+              className="button secondary"
+              onClick={() => setShowAdd(true)}
+            >
               <Icon name="plus" />
               Add skill
             </button>
@@ -174,6 +196,12 @@ export function ManageSkills({ employee }: { employee: Employee }) {
             <AddSkillForm onAdd={addSkill} onClose={() => setShowAdd(false)} />
           )}
 
+          {skills.length === 0 && !showAdd && (
+            <p className="section-empty">
+              No skills yet. Use <strong>Add skill</strong>, or pick from the
+              skills open projects need. Smart Matching ranks people by these.
+            </p>
+          )}
           <div className="skill-management-list">
             {visibleSkills.map((skill) => (
               <ManagedSkillCard

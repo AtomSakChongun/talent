@@ -11,6 +11,8 @@ import type { Employee, EmployeeSkill } from "@/types/models";
 
 type SkillsStore = {
   skillsOf: (employeeId: number) => EmployeeSkill[];
+  /** Every skill anyone has, with how many people have it. */
+  skillCounts: Map<string, number>;
   saveSkills: (employeeId: number, skills: EmployeeSkill[]) => void;
 };
 
@@ -29,6 +31,13 @@ export function SkillsProvider({
   const value = useMemo<SkillsStore>(
     () => ({
       skillsOf: (employeeId) => skills[employeeId] ?? [],
+      skillCounts: Object.values(skills)
+        .flat()
+        .reduce(
+          (counts, skill) =>
+            counts.set(skill.name, (counts.get(skill.name) ?? 0) + 1),
+          new Map<string, number>(),
+        ),
       saveSkills: (employeeId, next) =>
         setSkills((current) => ({ ...current, [employeeId]: next })),
     }),

@@ -3,12 +3,13 @@
 import Link from "next/link";
 import type { Ref } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { Brand } from "@/components/ui/brand";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Select } from "@/components/ui/select";
 import { paths } from "@/config/paths";
 import { useAssignments } from "@/stores/assignments-store";
 import { useRole } from "@/stores/role-store";
-import type { UserRole } from "@/types/models";
+import type { SessionUser, UserRole } from "@/types/models";
 
 const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
   { value: "Manager", label: "Manager" },
@@ -22,7 +23,7 @@ const managerNav: NavItem[] = [
   { href: paths.dashboard, label: "Dashboard", icon: "grid" },
   { href: paths.talent, label: "Talent Profiles", icon: "users" },
   { href: paths.projects, label: "Project Requirements", icon: "briefcase" },
-  { href: paths.matching, label: "Smart Matching", icon: "sparkles" },
+  { href: paths.matching, label: "Smart Matching", icon: "target" },
   {
     href: paths.assignments,
     label: "Team Assignments",
@@ -35,28 +36,10 @@ const employeeNav: NavItem[] = [
   { href: paths.myAssignments, label: "My Assignments", icon: "clipboard" },
 ];
 
-const roleUsers: Record<
-  UserRole,
-  { initials: string; name: string; title: string; access: string }
-> = {
-  Manager: {
-    initials: "OH",
-    name: "Olivia Hart",
-    title: "People Operations",
-    access: "Full organization access",
-  },
-  Lead: {
-    initials: "DK",
-    name: "Daniel Kim",
-    title: "Engineering Lead",
-    access: "Team staffing & reviews",
-  },
-  Employee: {
-    initials: "MC",
-    name: "Maya Chen",
-    title: "Senior Frontend Engineer",
-    access: "Personal workspace",
-  },
+const ROLE_ACCESS: Record<UserRole, string> = {
+  Manager: "Full organization access",
+  Lead: "Team staffing & reviews",
+  Employee: "Personal workspace",
 };
 
 function isActive(pathname: string, href: string, role: UserRole) {
@@ -69,10 +52,14 @@ function isActive(pathname: string, href: string, role: UserRole) {
 
 export function Sidebar({
   ref,
+  user,
+  logoutAction,
   mobileOpen,
   onClose,
 }: {
   ref?: Ref<HTMLElement>;
+  user: SessionUser;
+  logoutAction: () => Promise<void>;
   mobileOpen: boolean;
   onClose: () => void;
 }) {
@@ -90,7 +77,6 @@ export function Sidebar({
   ).length;
   const badgeFor = (href: string) =>
     href === paths.assignments || href === paths.myAssignments ? awaiting : 0;
-  const user = roleUsers[role];
 
   function changeRole(nextRole: UserRole) {
     setRole(nextRole);
@@ -104,14 +90,7 @@ export function Sidebar({
       id="app-sidebar"
       className={`sidebar ${mobileOpen ? "mobile-open" : ""}`}
     >
-      <div className="brand">
-        <div className="brand-mark">
-          <Icon name="sparkles" size={20} />
-        </div>
-        <span>
-          Talent<strong>Match</strong>
-        </span>
-      </div>
+      <Brand />
       <button
         className="mobile-close"
         onClick={onClose}
@@ -142,7 +121,7 @@ export function Sidebar({
       </nav>
       <div className="role-switcher">
         <span id="role-label" className="role-switcher-label">
-          Viewing as
+          Demo · view as
         </span>
         <Select
           className="select-dark"
@@ -151,29 +130,23 @@ export function Sidebar({
           onChange={changeRole}
           options={ROLE_OPTIONS}
         />
-        <small>{user.access}</small>
+        <small>
+          {role === user.role
+            ? ROLE_ACCESS[role]
+            : `Previewing · you're signed in as ${user.role === "Lead" ? "Team Lead" : user.role}`}
+        </small>
       </div>
-      {role !== "Employee" && (
-        <div className="sidebar-help">
-          <span>
-            <Icon name="sparkles" />
-          </span>
-          <strong>Need a staffing plan?</strong>
-          <p>
-            Start with project requirements and we’ll recommend your best team.
-          </p>
-          <Link href={paths.projects} onClick={onClose}>
-            Create a project <Icon name="arrow" size={14} />
-          </Link>
-        </div>
-      )}
       <div className="sidebar-user">
         <div className="avatar avatar-mint avatar-small">{user.initials}</div>
         <div>
           <strong>{user.name}</strong>
           <span>{user.title}</span>
         </div>
-        <Icon name="chevron" size={14} />
+        <form action={logoutAction}>
+          <button className="logout-button" type="submit">
+            Log out
+          </button>
+        </form>
       </div>
     </aside>
   );

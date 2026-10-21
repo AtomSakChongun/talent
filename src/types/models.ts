@@ -2,12 +2,23 @@ export type UserRole = "Manager" | "Lead" | "Employee";
 
 export type AvatarColor = "mint" | "blue" | "violet" | "amber" | "rose" | "cyan";
 
+export type EmployeeLevel = "Junior" | "Mid-level" | "Senior" | "Lead";
+
+export const EMPLOYEE_LEVELS: EmployeeLevel[] = [
+  "Junior",
+  "Mid-level",
+  "Senior",
+  "Lead",
+];
+
 export type Employee = {
   id: number;
   name: string;
+  /** Company email; sign-in accounts use the same address. */
+  email: string;
   initials: string;
   role: string;
-  level: string;
+  level: EmployeeLevel;
   experience: number;
   skills: string[];
   goal: string;
@@ -75,4 +86,15 @@ export type EmployeeSkill = {
   verified: boolean;
   /** The person is actively growing this skill. */
   goal: boolean;
+};
+
+// Who is signed in. `employeeId` is empty for people who aren't staffable
+// themselves, such as a People Operations manager.
+export type SessionUser = {
+  email: string;
+  name: string;
+  initials: string;
+  title: string;
+  role: UserRole;
+  employeeId: number | null;
 };

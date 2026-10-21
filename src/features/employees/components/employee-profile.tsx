@@ -1,23 +1,35 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { BackLink } from "@/components/ui/back-link";
 import { Icon } from "@/components/ui/icon";
 import { SkillLevelMeter } from "@/components/ui/skill-level";
-import { SoonButton } from "@/components/ui/soon-button";
+import { Toast } from "@/components/ui/toast";
 import { paths } from "@/config/paths";
 import { useAssignments } from "@/stores/assignments-store";
+import { useEmployees } from "@/stores/employees-store";
 import { useSkills } from "@/stores/skills-store";
 import { useRole } from "@/stores/role-store";
-import type { Employee } from "@/types/models";
 import { formatDate } from "@/utils/format-date";
+import { EmployeeNotFound } from "./employee-not-found";
 import { EmployeeProfileSide } from "./employee-profile-side";
 
-export function EmployeeProfile({ employee }: { employee: Employee }) {
+export function EmployeeProfile({
+  employeeId,
+  editAction,
+}: {
+  employeeId: number;
+  editAction?: ReactNode;
+}) {
   const { role } = useRole();
+  const { employeeById, notice, clearNotice } = useEmployees();
+  const employee = employeeById(employeeId);
   const { activeProjectsOf, historyOf } = useAssignments();
   const { skillsOf } = useSkills();
   const isEmployee = role === "Employee";
+  if (!employee) return <EmployeeNotFound />;
+  const lead = employeeById(employee.teamLeadId);
   const currentProjects = activeProjectsOf(employee.id);
   const history = historyOf(employee.id);
   const skills = skillsOf(employee.id);
@@ -60,15 +72,15 @@ export function EmployeeProfile({ employee }: { employee: Employee }) {
               </span>
               <span>
                 <Icon name="users" size={14} />
-                Reports to Daniel Kim
+                {lead?.id === employee.id
+                  ? "Leads their own team"
+                  : `Reports to ${lead?.name ?? "no one yet"}`}
               </span>
             </div>
           </div>
         </div>
         <div className="profile-hero-actions">
-          <SoonButton>
-            {isEmployee ? "Update my profile" : "Edit profile"}
-          </SoonButton>
+          {editAction}
           <Link
             className="button primary"
             href={isEmployee ? paths.myAssignments : paths.matching}
@@ -76,7 +88,6 @@ export function EmployeeProfile({ employee }: { employee: Employee }) {
             {isEmployee
               ? "View project opportunities"
               : "Find matching projects"}
-            <Icon name="sparkles" size={16} />
           </Link>
         </div>
       </section>
@@ -214,6 +225,10 @@ export function EmployeeProfile({ employee }: { employee: Employee }) {
           currentProjects={currentProjects}
         />
       </div>
+      <Toast
+        message={notice?.employeeId === employee.id ? notice.text : null}
+        onDismiss={clearNotice}
+      />
     </>
   );
 }

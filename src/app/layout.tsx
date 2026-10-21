@@ -1,12 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Sans } from "next/font/google";
-import { AppShell } from "@/components/layouts/app-shell";
-import { getCurrentEmployee } from "@/features/employees/api/get-current-employee";
-import { getEmployees } from "@/features/employees/api/get-employees";
-import { getSkillProfiles } from "@/features/employees/api/get-skill-profiles";
-import { getProjects } from "@/features/projects/api/get-projects";
-import { getAssignments } from "@/features/staffing/api/get-assignments";
-import { AppProvider } from "./provider";
+import { Suspense } from "react";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -20,28 +14,12 @@ export const metadata: Metadata = {
   description: "Match the right people to the right projects.",
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [projects, assignments, employees, currentEmployee, skills] =
-    await Promise.all([
-      getProjects(),
-      getAssignments(),
-      getEmployees(),
-      getCurrentEmployee(),
-      getSkillProfiles(),
-    ]);
-
+// Pages read the session cookie, so everything streams inside Suspense.
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={dmSans.variable}>
       <body>
-        <AppProvider
-          initialProjects={projects}
-          initialAssignments={assignments}
-          initialSkills={skills}
-          employees={employees}
-          currentEmployeeId={currentEmployee?.id ?? 0}
-        >
-          <AppShell>{children}</AppShell>
-        </AppProvider>
+        <Suspense>{children}</Suspense>
       </body>
     </html>
   );

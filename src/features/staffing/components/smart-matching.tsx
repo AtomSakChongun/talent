@@ -9,20 +9,17 @@ import { SoonButton } from "@/components/ui/soon-button";
 import { Tag } from "@/components/ui/tag";
 import { paths } from "@/config/paths";
 import { usePagination } from "@/hooks/use-pagination";
+import { useEmployees } from "@/stores/employees-store";
 import { useAssignments } from "@/stores/assignments-store";
 import { useProjects } from "@/stores/projects-store";
 import { useSkilledEmployees } from "@/stores/skills-store";
-import type { Employee } from "@/types/models";
 import { useShortlist } from "../stores/shortlist-store";
 import { getMatch } from "../utils/get-match";
 import { MatchCard } from "./match-card";
+import { ScoreLegend } from "./score-breakdown";
 
-export function SmartMatching({
-  employees: baseEmployees,
-}: {
-  employees: Employee[];
-}) {
-  const employees = useSkilledEmployees(baseEmployees);
+export function SmartMatching() {
+  const employees = useSkilledEmployees(useEmployees().employees);
   const { projects, selectedProject, selectProject } = useProjects();
   const { activeProjectsOf } = useAssignments();
   const { getShortlist, toggle } = useShortlist();
@@ -107,7 +104,7 @@ export function SmartMatching({
       <div className="matching-toolbar">
         <div>
           <strong>{matches.length} candidates ranked</strong>
-          <span>Based on your project requirements</span>
+          <ScoreLegend />
         </div>
         <SoonButton>
           <Icon name="filter" />
@@ -126,7 +123,7 @@ export function SmartMatching({
           />
         ))}
       </div>
-      <div className="card pagination-card">
+      <div className="card pagination-card boxed">
         <Pagination
           {...pager}
           noun="candidates"

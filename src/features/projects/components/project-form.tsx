@@ -2,7 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/ui/icon";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { Select } from "@/components/ui/select";
+import { useProjects } from "@/stores/projects-store";
+import { useSkills } from "@/stores/skills-store";
 import type { Project, ProjectPriority } from "@/types/models";
 
 const ROLE_CHOICES = [
@@ -19,8 +22,21 @@ export function ProjectForm({
   onSubmit: (project: Project) => void;
 }) {
   const [skills, setSkills] = useState(["React", "TypeScript"]);
-  const [skillInput, setSkillInput] = useState("");
   const [skillsError, setSkillsError] = useState(false);
+  const { skillCounts } = useSkills();
+  const { projects } = useProjects();
+  // Everything people list plus anything other projects have asked for.
+  const skillOptions = [
+    ...new Set([...skillCounts.keys(), ...projects.flatMap((p) => p.skills)]),
+  ].map((name) => {
+    const count = skillCounts.get(name) ?? 0;
+    return {
+      value: name,
+      meta: count
+        ? `${count} ${count === 1 ? "person" : "people"}`
+        : "No one yet",
+    };
+  });
   const [form, setForm] = useState({
     name: "",
     client: "",
@@ -49,15 +65,6 @@ export function ProjectForm({
       status: "Matching",
       priority: form.priority,
     });
-  }
-
-  function addSkill() {
-    const next = skillInput.trim();
-    if (next && !skills.includes(next)) {
-      setSkills([...skills, next]);
-      setSkillsError(false);
-    }
-    setSkillInput("");
   }
 
   function changeTeamSize(delta: number) {
@@ -136,42 +143,18 @@ export function ProjectForm({
           </div>
           <div className="field">
             <label htmlFor="project-skill-input">Required skills</label>
-            <div className={`skill-input-wrap ${skillsError ? "invalid" : ""}`}>
-              <div className="tags">
-                {skills.map((skill) => (
-                  <span className="tag removable" key={skill}>
-                    {skill}
-                    <button
-                      type="button"
-                      aria-label={`Remove ${skill}`}
-                      onClick={() =>
-                        setSkills((current) =>
-                          current.filter((item) => item !== skill),
-                        )
-                      }
-                    >
-                      <Icon name="close" size={12} />
-                    </button>
-                  </span>
-                ))}
-              </div>
-              <input
-                id="project-skill-input"
-                aria-invalid={skillsError}
-                aria-describedby={
-                  skillsError ? "project-skill-error" : undefined
-                }
-                value={skillInput}
-                onChange={(event) => setSkillInput(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    addSkill();
-                  }
-                }}
-                placeholder="Type a skill and press Enter"
-              />
-            </div>
+            <MultiSelect
+              id="project-skill-input"
+              value={skills}
+              onChange={(next) => {
+                setSkills(next);
+                if (next.length) setSkillsError(false);
+              }}
+              options={skillOptions}
+              placeholder="Search skills, e.g. React"
+              invalid={skillsError}
+              describedBy={skillsError ? "project-skill-error" : undefined}
+            />
             {skillsError && (
               <p className="field-error" id="project-skill-error" role="alert">
                 Add at least one required skill so we can match people to this
@@ -228,9 +211,6 @@ export function ProjectForm({
 
       <aside className="form-side">
         <div className="card summary-card">
-          <div className="summary-icon">
-            <Icon name="sparkles" size={23} />
-          </div>
           <h2>Ready to find your team?</h2>
           <p>
             We’ll score every employee against your requirements and explain why

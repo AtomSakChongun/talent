@@ -2,11 +2,11 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { paths } from "@/config/paths";
+import { useEmployees } from "@/stores/employees-store";
 import { useProjects } from "@/stores/projects-store";
 import type {
   Assignment,
   AssignmentStatus,
-  Employee,
   Person,
   Project,
   UserRole,
@@ -54,16 +54,15 @@ const today = () => new Date().toISOString().slice(0, 10);
 // the others without a backend.
 export function AssignmentsProvider({
   initialAssignments,
-  employees,
   currentEmployeeId,
   children,
 }: {
   initialAssignments: Assignment[];
-  employees: Employee[];
   currentEmployeeId: number;
   children: ReactNode;
 }) {
   const { projects, updateProject } = useProjects();
+  const { employees } = useEmployees();
   const [assignments, setAssignments] = useState(initialAssignments);
   const [readKeys, setReadKeys] = useState<string[]>([]);
   // Seeded responses and completions are old news; only notify about

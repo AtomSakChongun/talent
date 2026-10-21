@@ -46,7 +46,7 @@
 ## 3. ข้อมูลหลัก (Entities)
 
 ### Employee
-`id, name, role (ตำแหน่ง), level (Junior/Mid/Senior/Lead), experience (ปี), teamLeadId (Lead ชี้หาตัวเอง), managerId, location, joinedAt, developmentGoal`
+`id, name, email (@sirisoft.co.th, ไม่ซ้ำ), role (ตำแหน่ง), level (Junior/Mid-level/Senior/Lead), experience (ปี), teamLeadId (Lead ชี้หาตัวเอง), managerId, location, joinedAt, developmentGoal`
 
 ไม่มี availability เป็น % — ความว่างดูจาก **โปรเจกต์ที่ทำอยู่** (assignment ที่ Accepted และโปรเจกต์ยังไม่ Completed)
 
@@ -144,7 +144,9 @@
 | -------------------- | --------------------- | ------------------- | ------------------------------------------------------- |
 | Dashboard            | `/dashboard`          | Manager, Team Lead  | ภาพรวม: จำนวนคน, คนว่าง, skill coverage, โปรเจกต์ที่ต้องดูแล, โปรเจกต์ที่จบล่าสุด |
 | Talent Profiles      | `/talent`             | Manager, Team Lead  | ค้นหาพนักงานตามชื่อ/ตำแหน่ง/skill ดูสรุปแบบ side panel       |
+| Add Employee         | `/talent/new`         | Manager             | สร้าง profile (ชื่อ, อีเมล @sirisoft.co.th, ตำแหน่ง, ระดับ, ประสบการณ์, Team Lead, development goal) แล้วไปหน้า Manage skills ต่อ |
 | Employee Profile     | `/talent/[id]`        | Manager, Team Lead  | skill + ระดับ, โปรเจกต์ที่ทำอยู่, Project history, development goal |
+| Edit Profile         | `/talent/[id]/edit`   | Manager (ทุกคน, ทุกช่อง) / ทุก role (ของตัวเอง: ชื่อ, ตำแหน่ง, ประสบการณ์, goal — ระดับ/Team Lead/อีเมล Manager เป็นคนตั้ง) | แก้ profile, ยืนยันก่อนทิ้งการแก้ไข |
 | Manage Skills        | `/talent/[id]/skills` | ทุก role (ของตัวเอง) / Lead, Manager (ของคนอื่น) | เพิ่ม/ลบ skill, ตั้งระดับ, ตั้งเป็น development goal |
 | Project Requirements | `/projects`           | Manager, Team Lead  | สร้างโปรเจกต์ (2 ขั้น: details, skills & team — ไม่มีวันที่) และดูรายการ |
 | Project Detail       | `/projects/[id]`      | ทุก role (Employee ไม่เห็นคนแนะนำ) | รายละเอียดโปรเจกต์, skill ที่ทีมครอบคลุม/ยังขาด, คนแนะนำ, Shortlist → Confirm → Finalize, **End project** (Lead/Manager) |
@@ -176,8 +178,9 @@
 | ปุ่ม Finalize ส่งคำเชิญถึงพนักงานจริง          | ✅ ทำแล้ว (`src/stores/assignments-store.tsx`, เก็บใน memory)      |
 | ระบบแจ้งเตือน (กระดิ่ง)                      | ✅ ทำแล้ว แยกตาม role (ใน memory, ยังไม่มี push/email)              |
 | Skill: แก้ระดับ/เพิ่ม/ลบ/verify แล้วบันทึกจริง   | ✅ ทำแล้ว (`skills-store`, ใน memory) — Lead/Manager verify ได้, Employee แก้ของตัวเองได้ |
+| เพิ่ม / แก้ไข profile พนักงาน                | ✅ ทำแล้ว (`employees-store`, ใน memory) — สิทธิ์ตรวจฝั่ง server จาก session; ปิดใช้งานพนักงานยังไม่ทำ |
 | แยกเมนู/สิทธิ์ Manager กับ Team Lead           | ❌ ยังไม่ทำ (ตอนนี้เห็นเมนูเหมือนกัน, สลับ role ด้วย dropdown)        |
-| Login / Authentication                   | ❌ ยังไม่ทำ                                                    |
+| Login / Authentication                   | ✅ Mock: email @sirisoft.co.th + รหัสผ่าน, session cookie (httpOnly, เซ็น HMAC), `src/proxy.ts` กันทุกหน้า, Log out — ยังไม่มี identity provider จริง |
 | Backend + Database                       | ❌ ยังไม่ทำ (ใช้ `src/lib/mock-db.ts`)                           |
 | Current projects หลัง Accept               | ✅ ทำแล้ว คำนวณจาก assignment ที่ Accepted (`activeProjectsOf`)    |
 | Project status เปลี่ยนเป็น Staffed อัตโนมัติ   | ✅ ทำแล้ว เมื่อ Accepted ครบ teamSize                             |

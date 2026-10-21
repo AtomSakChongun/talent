@@ -2,6 +2,7 @@
 // features read this only through their own api/ functions.
 import type {
   Assignment,
+  SessionUser,
   Employee,
   EmployeeSkill,
   Project,
@@ -16,6 +17,7 @@ export const employees: Employee[] = [
   {
     id: 1,
     name: "Maya Chen",
+    email: "maya@sirisoft.co.th",
     initials: "MC",
     role: "Senior Frontend Engineer",
     level: "Senior",
@@ -28,6 +30,7 @@ export const employees: Employee[] = [
   {
     id: 2,
     name: "Liam Foster",
+    email: "liam@sirisoft.co.th",
     initials: "LF",
     role: "Full Stack Engineer",
     level: "Mid-level",
@@ -40,6 +43,7 @@ export const employees: Employee[] = [
   {
     id: 3,
     name: "Sofia Patel",
+    email: "sofia@sirisoft.co.th",
     initials: "SP",
     role: "Product Designer",
     level: "Senior",
@@ -52,6 +56,7 @@ export const employees: Employee[] = [
   {
     id: 4,
     name: "Noah Williams",
+    email: "noah@sirisoft.co.th",
     initials: "NW",
     role: "Backend Engineer",
     level: "Senior",
@@ -64,6 +69,7 @@ export const employees: Employee[] = [
   {
     id: 5,
     name: "Ava Rodriguez",
+    email: "ava@sirisoft.co.th",
     initials: "AR",
     role: "QA Automation Engineer",
     level: "Mid-level",
@@ -76,6 +82,7 @@ export const employees: Employee[] = [
   {
     id: 6,
     name: "Ethan Brooks",
+    email: "ethan@sirisoft.co.th",
     initials: "EB",
     role: "Mobile Engineer",
     level: "Mid-level",
@@ -88,6 +95,7 @@ export const employees: Employee[] = [
   {
     id: 7,
     name: "Daniel Kim",
+    email: "daniel@sirisoft.co.th",
     initials: "DK",
     role: "Engineering Team Lead",
     level: "Lead",
@@ -100,14 +108,19 @@ export const employees: Employee[] = [
 ];
 
 const daniel = { name: "Daniel Kim", initials: "DK", color: "blue" } as const;
-const sophia = { name: "Sophia Bennett", initials: "SB", color: "violet" } as const;
+const sophia = {
+  name: "Sophia Bennett",
+  initials: "SB",
+  color: "violet",
+} as const;
 
 export const projects: Project[] = [
   {
     id: 1,
     name: "GreenBank Customer Portal",
     client: "GreenBank",
-    description: "Modern customer banking portal with secure account management.",
+    description:
+      "Modern customer banking portal with secure account management.",
     skills: ["React", "TypeScript", "Node.js"],
     teamSize: 4,
     role: "Senior Frontend Engineer",
@@ -247,7 +260,9 @@ export const assignments: Assignment[] = [
 ];
 
 function categorize(name: string) {
-  if (["Figma", "UX Research", "Prototyping", "Design Systems"].includes(name)) {
+  if (
+    ["Figma", "UX Research", "Prototyping", "Design Systems"].includes(name)
+  ) {
     return "Design";
   }
   if (["AWS", "Firebase", "CI/CD"].includes(name)) return "Cloud";
@@ -255,19 +270,56 @@ function categorize(name: string) {
   return "Engineering";
 }
 
-const SEEDED_LEVELS: SkillLevel[] = ["Expert", "Expert", "Advanced", "Intermediate"];
+const SEEDED_LEVELS: SkillLevel[] = [
+  "Expert",
+  "Expert",
+  "Advanced",
+  "Intermediate",
+];
 
 // Proficiency per person. Everyone's first skills are their strongest; the
 // last one is what they're currently growing.
-export const skillProfiles: Record<number, EmployeeSkill[]> = Object.fromEntries(
-  employees.map((employee) => [
-    employee.id,
-    employee.skills.map((name, index) => ({
-      name,
-      category: categorize(name),
-      level: SEEDED_LEVELS[Math.min(index, SEEDED_LEVELS.length - 1)],
-      verified: index < 3,
-      goal: index === employee.skills.length - 1,
-    })),
-  ]),
-);
+export const skillProfiles: Record<number, EmployeeSkill[]> =
+  Object.fromEntries(
+    employees.map((employee) => [
+      employee.id,
+      employee.skills.map((name, index) => ({
+        name,
+        category: categorize(name),
+        level: SEEDED_LEVELS[Math.min(index, SEEDED_LEVELS.length - 1)],
+        verified: index < 3,
+        goal: index === employee.skills.length - 1,
+      })),
+    ]),
+  );
+
+// Demo sign-in accounts. Every account uses DEMO_PASSWORD until a real
+// identity provider replaces this.
+export const DEMO_PASSWORD = "talentmatch";
+
+export const accounts: SessionUser[] = [
+  {
+    email: "olivia@sirisoft.co.th",
+    name: "Olivia Hart",
+    initials: "OH",
+    title: "People Operations",
+    role: "Manager",
+    employeeId: null,
+  },
+  {
+    email: "daniel@sirisoft.co.th",
+    name: "Daniel Kim",
+    initials: "DK",
+    title: "Engineering Team Lead",
+    role: "Lead",
+    employeeId: LEAD_ID,
+  },
+  {
+    email: "maya@sirisoft.co.th",
+    name: "Maya Chen",
+    initials: "MC",
+    title: "Senior Frontend Engineer",
+    role: "Employee",
+    employeeId: CURRENT_EMPLOYEE_ID,
+  },
+];

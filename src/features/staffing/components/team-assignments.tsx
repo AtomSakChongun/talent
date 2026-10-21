@@ -7,19 +7,15 @@ import { Pagination } from "@/components/ui/pagination";
 import { ProjectChips } from "@/components/ui/project-chips";
 import { paths } from "@/config/paths";
 import { usePagination } from "@/hooks/use-pagination";
+import { useEmployees } from "@/stores/employees-store";
 import { useAssignments } from "@/stores/assignments-store";
 import { useRole } from "@/stores/role-store";
 import type { Employee } from "@/types/models";
 
 // Who is working on what right now. A lead sees their own team (themselves
 // included); a manager sees everyone.
-export function TeamAssignments({
-  employees,
-  lead,
-}: {
-  employees: Employee[];
-  lead: Employee;
-}) {
+export function TeamAssignments({ lead }: { lead: Employee }) {
+  const { employees } = useEmployees();
   const { role } = useRole();
   const { assignments, activeProjectsOf } = useAssignments();
   const isLead = role === "Lead";

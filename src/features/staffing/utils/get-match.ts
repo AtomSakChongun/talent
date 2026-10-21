@@ -23,14 +23,15 @@ export function getMatch(
     .includes(project.role.split(" ")[0].toLowerCase())
     ? 8
     : 0;
+  const parts = {
+    skills: Math.round(skillScore * 65),
+    capacity: capacityScore(activeProjects),
+    experience: Math.min(employee.experience, 8),
+    role: roleBoost,
+  };
   const score = Math.min(
     98,
-    Math.round(
-      skillScore * 65 +
-        capacityScore(activeProjects) +
-        Math.min(employee.experience, 8) +
-        roleBoost,
-    ),
+    parts.skills + parts.capacity + parts.experience + parts.role,
   );
-  return { employee, score, matched, activeProjects };
+  return { employee, score, matched, activeProjects, parts };
 }

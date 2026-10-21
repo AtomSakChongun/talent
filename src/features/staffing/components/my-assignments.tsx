@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { paths } from "@/config/paths";
+import { useEmployees } from "@/stores/employees-store";
 import { useAssignments } from "@/stores/assignments-store";
 import { useProjects } from "@/stores/projects-store";
 import type { Employee } from "@/types/models";
@@ -12,13 +13,8 @@ import type { Invitation } from "../types";
 import { CurrentProjectCard } from "./current-project-card";
 import { InvitationCard } from "./invitation-card";
 
-export function MyAssignments({
-  employee,
-  employees,
-}: {
-  employee: Employee;
-  employees: Employee[];
-}) {
+export function MyAssignments({ employee }: { employee: Employee }) {
+  const { employees } = useEmployees();
   const { assignments, respond, activeProjectsOf, historyOf } =
     useAssignments();
   const { projects } = useProjects();
@@ -44,7 +40,6 @@ export function MyAssignments({
   return (
     <>
       <PageHeader
-        eyebrow="Employee workspace"
         title="My assignments"
         description="The projects you’re on now, and invitations waiting for your answer."
       />

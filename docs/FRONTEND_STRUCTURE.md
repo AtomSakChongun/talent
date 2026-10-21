@@ -99,10 +99,13 @@ stores ของ feature) ต้องอยู่ใน `app/` เพราะ�
 
 | Route                   | หน้า                    | Feature      |
 | ----------------------- | ----------------------- | ------------ |
-| `/`                     | redirect → `/dashboard` | —            |
+| `/login`                | Sign in (ไม่มี sidebar) | `auth`       |
+| `/`                     | redirect ตาม role       | —            |
 | `/dashboard`            | Dashboard               | `dashboard`  |
 | `/talent`               | Talent profiles         | `employees`  |
+| `/talent/new`           | Add employee (Manager)  | `employees`  |
 | `/talent/[id]`          | Employee profile        | `employees`  |
+| `/talent/[id]/edit`     | Edit profile (Manager: ทุกคน / คนอื่น: ของตัวเอง) | `employees` |
 | `/talent/[id]/skills`   | Manage skills           | `employees`  |
 | `/my-profile`           | My profile (Employee)   | `employees`  |
 | `/projects`             | Project requirements    | `projects`   |
@@ -110,6 +113,10 @@ stores ของ feature) ต้องอยู่ใน `app/` เพราะ�
 | `/matching`             | Smart matching          | `staffing`   |
 | `/assignments`          | Team assignments (ใครทำอะไรอยู่) | `staffing` |
 | `/my-assignments`       | My assignments (Employee) | `staffing` |
+
+หน้าที่ต้อง login อยู่ใน route group **`src/app/(app)/`** (layout มี sidebar + อ่าน session) ส่วน `/login` อยู่นอก group
+การยืนยันตัวตน: `src/proxy.ts` (ตรวจ cookie แบบ optimistic) → `src/lib/session.ts` (อ่าน/สร้าง/ลบ session ฝั่ง server) →
+`features/auth/` (Server Action login/logout + ฟอร์ม); โดเมน email บริษัทตั้งที่ `src/config/auth.ts`
 
 path ทั้งหมดอยู่ใน `src/config/paths.ts` — **ห้าม hardcode URL** ใน component
 
@@ -149,6 +156,8 @@ export async function getEmployee(id: number): Promise<Employee | undefined> {
 
 ### State ฝั่ง client
 - `src/stores/role-store.tsx` — role ที่กำลังดู (Manager / Lead / Employee)
+- `src/stores/employees-store.tsx` — รายชื่อพนักงาน **แหล่งเดียว** (`employees`, `employeeById`, `createEmployee`, `updateEmployee`)
+  ทุกหน้าอ่านคนจาก `useEmployees()` ห้ามรับ `employees` เป็น props จาก server; สิทธิ์แก้ profile ตรวจฝั่ง server ด้วย `features/employees/utils/profile-access.ts`
 - `src/stores/skills-store.tsx` — skill ของแต่ละคน (ระดับ, verified, development goal) **แหล่งเดียว**
   หน้า Profile, Manage skills, Talent, Smart Matching และ Project detail อ่านผ่าน `useSkills` / `useSkilledEmployees` (ห้ามสร้างระดับ skill เอง)
 - `src/stores/projects-store.tsx` — รายการโปรเจกต์ + โปรเจกต์ที่เลือกอยู่ (ใช้ทั้ง `projects` และ `staffing`)

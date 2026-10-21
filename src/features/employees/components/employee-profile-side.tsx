@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
-import { Progress } from "@/components/ui/progress";
-import { SoonButton } from "@/components/ui/soon-button";
+import { Tag } from "@/components/ui/tag";
 import { paths } from "@/config/paths";
+import { useSkills } from "@/stores/skills-store";
 import type { Employee, Project } from "@/types/models";
 
 export function EmployeeProfileSide({
@@ -12,6 +12,8 @@ export function EmployeeProfileSide({
   employee: Employee;
   currentProjects: Project[];
 }) {
+  const { skillsOf } = useSkills();
+  const goalSkills = skillsOf(employee.id).filter((skill) => skill.goal);
   const isOdd = employee.id % 2 === 1;
 
   return (
@@ -46,24 +48,23 @@ export function EmployeeProfileSide({
       </section>
 
       <section className="card development-card">
-        <div className="development-title">
-          <span>
-            <Icon name="target" />
-          </span>
-          <div>
-            <h2>Development goal</h2>
-            <p>Updated 2 weeks ago</p>
-          </div>
-        </div>
+        <h2>Development goal</h2>
         <blockquote>{employee.goal}</blockquote>
-        <div className="goal-progress">
-          <div>
-            <span>Progress</span>
-            <strong>65%</strong>
-          </div>
-          <Progress value={65} />
+        <div className="goal-skills">
+          <span>Skills being developed</span>
+          {goalSkills.length ? (
+            <div className="tags">
+              {goalSkills.map((skill) => (
+                <Tag key={skill.name}>{skill.name}</Tag>
+              ))}
+            </div>
+          ) : (
+            <p className="team-empty">None marked yet.</p>
+          )}
         </div>
-        <SoonButton className="text-button">View development plan</SoonButton>
+        <Link className="text-button" href={paths.employeeSkills(employee.id)}>
+          Manage skills <Icon name="arrow" size={14} />
+        </Link>
       </section>
 
       <section className="card contact-card">

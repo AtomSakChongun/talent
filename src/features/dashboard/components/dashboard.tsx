@@ -4,23 +4,19 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { paths } from "@/config/paths";
+import { useEmployees } from "@/stores/employees-store";
 import { useAssignments } from "@/stores/assignments-store";
 import { useProjects } from "@/stores/projects-store";
 import { useRole } from "@/stores/role-store";
 import { useSkilledEmployees } from "@/stores/skills-store";
-import type { Employee } from "@/types/models";
 import { AttentionList, type AttentionItem } from "./attention-list";
 import { MetricCard } from "./metric-card";
 import { RecentlyAvailable } from "./recently-available";
 import { RecentlyCompleted } from "./recently-completed";
 import { SkillCoverage } from "./skill-coverage";
 
-export function Dashboard({
-  employees: baseEmployees,
-}: {
-  employees: Employee[];
-}) {
-  const employees = useSkilledEmployees(baseEmployees);
+export function Dashboard() {
+  const employees = useSkilledEmployees(useEmployees().employees);
   const { role } = useRole();
   const { projects, selectProject } = useProjects();
   const { assignments, activeProjectsOf } = useAssignments();
@@ -74,11 +70,11 @@ export function Dashboard({
   return (
     <>
       <PageHeader
-        title={`Good morning, ${isLead ? "Daniel" : "Olivia"}`}
+        title="Overview"
         description={
           isLead
-            ? "Here’s what needs your attention across current project teams."
-            : "Here’s what’s happening across your teams today."
+            ? "Who’s free, which projects still need people, and what just ended."
+            : "Staffing across the organization: who’s free and which projects need people."
         }
         action={
           <Link className="button primary" href={paths.projects}>
@@ -92,31 +88,24 @@ export function Dashboard({
           label="Total employees"
           value={String(employees.length)}
           note={`${employees.length - free} on a project`}
-          icon="users"
-          tone="mint"
         />
         <MetricCard
           label="Free for new work"
           value={String(free)}
           note="Not on any project"
-          icon="trend"
-          tone="blue"
         />
         <MetricCard
           label="Active projects"
           value={String(running.length)}
           note={`${staffed} fully staffed`}
-          icon="briefcase"
-          tone="violet"
         />
         <MetricCard
           label="Pending assignments"
+          attention={pending.length > 0}
           value={String(pending.length)}
           note={
             pending.length ? "Awaiting employee response" : "Nothing waiting"
           }
-          icon="clock"
-          tone="amber"
         />
       </div>
       <div className="dashboard-grid">

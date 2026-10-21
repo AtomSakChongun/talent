@@ -2,7 +2,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { Tag } from "@/components/ui/tag";
 import type { Match } from "../types";
-import { ScoreRing } from "./score-ring";
+import { ScoreBreakdown } from "./score-breakdown";
 
 export function MatchCard({
   match,
@@ -22,12 +22,7 @@ export function MatchCard({
 
   return (
     <article className={`card match-card ${isBest ? "best" : ""}`}>
-      {isBest && (
-        <div className="best-label">
-          <Icon name="sparkles" size={14} />
-          Best match
-        </div>
-      )}
+      {isBest && <div className="best-label">Best match</div>}
       <div className="rank">{rank}</div>
       <Avatar employee={employee} />
       <div className="match-person">
@@ -75,7 +70,7 @@ export function MatchCard({
           </p>
         </div>
       </div>
-      <ScoreRing score={match.score} />
+      <ScoreBreakdown match={match} />
       <button
         className={`button ${shortlisted ? "selected-button" : "secondary"}`}
         onClick={onToggleShortlist}

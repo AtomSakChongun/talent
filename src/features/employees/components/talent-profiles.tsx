@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
@@ -8,22 +9,18 @@ import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 import { SoonButton } from "@/components/ui/soon-button";
 import { Tag } from "@/components/ui/tag";
+import { paths } from "@/config/paths";
 import { usePagination } from "@/hooks/use-pagination";
 import { useAssignments } from "@/stores/assignments-store";
-import { useRole } from "@/stores/role-store";
+import { useEmployees } from "@/stores/employees-store";
 import { useSkilledEmployees } from "@/stores/skills-store";
 import type { Employee } from "@/types/models";
 import { ProfilePanel } from "./profile-panel";
 
 const ANY_LOAD = 99;
 
-export function TalentProfiles({
-  employees: baseEmployees,
-}: {
-  employees: Employee[];
-}) {
-  const { role } = useRole();
-  const employees = useSkilledEmployees(baseEmployees);
+export function TalentProfiles({ canAdd }: { canAdd: boolean }) {
+  const employees = useSkilledEmployees(useEmployees().employees);
   const { activeProjectsOf } = useAssignments();
   const [query, setQuery] = useState("");
   const [maxProjects, setMaxProjects] = useState(ANY_LOAD);
@@ -43,11 +40,11 @@ export function TalentProfiles({
         title="Talent profiles"
         description="Find the right people, understand their strengths, and support their growth."
         action={
-          role === "Manager" && (
-            <SoonButton className="button primary">
+          canAdd && (
+            <Link className="button primary" href={paths.newEmployee}>
               <Icon name="plus" />
               Add employee
-            </SoonButton>
+            </Link>
           )
         }
       />

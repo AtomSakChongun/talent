@@ -5,6 +5,8 @@ export type Match = {
   score: number;
   matched: string[];
   activeProjects: number;
+  /** Points behind the score, so the UI can show where it comes from. */
+  parts: { skills: number; capacity: number; experience: number; role: number };
 };
 
 export type Invitation = {

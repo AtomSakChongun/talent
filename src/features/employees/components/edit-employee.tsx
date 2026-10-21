@@ -1,0 +1,51 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { BackLink } from "@/components/ui/back-link";
+import { PageHeader } from "@/components/ui/page-header";
+import { useEmployees } from "@/stores/employees-store";
+import type { ProfileAccess } from "../utils/profile-access";
+import { EmployeeForm } from "./employee-form";
+import { EmployeeNotFound } from "./employee-not-found";
+
+export function EditEmployee({
+  employeeId,
+  access,
+  profileHref,
+}: {
+  employeeId: number;
+  access: ProfileAccess;
+  profileHref: string;
+}) {
+  const router = useRouter();
+  const { employeeById, updateEmployee, setNotice } = useEmployees();
+  const employee = employeeById(employeeId);
+  if (!employee) return <EmployeeNotFound />;
+  const self = access === "self";
+
+  return (
+    <>
+      <BackLink href={profileHref} label="Back to profile" />
+      <PageHeader
+        title={self ? "Update my profile" : `Edit ${employee.name}`}
+        description={
+          self
+            ? "Keep your details current. Your manager sets your level, team lead and email."
+            : `Changes show up everywhere ${employee.name.split(" ")[0]} appears: talent search, matching and team assignments.`
+        }
+      />
+      <EmployeeForm
+        employee={employee}
+        access={access}
+        submitLabel="Save changes"
+        note="Skills are edited on their own page."
+        cancelHref={profileHref}
+        onSubmit={(input) => {
+          updateEmployee(employee.id, input);
+          setNotice({ employeeId: employee.id, text: "Profile updated." });
+          router.push(profileHref);
+        }}
+      />
+    </>
+  );
+}

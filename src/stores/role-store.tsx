@@ -10,8 +10,16 @@ type RoleStore = {
 
 const RoleContext = createContext<RoleStore | null>(null);
 
-export function RoleProvider({ children }: { children: ReactNode }) {
-  const [role, setRole] = useState<UserRole>("Manager");
+// Starts as the signed-in account's role; the sidebar's demo switcher can
+// change it to preview other roles.
+export function RoleProvider({
+  initialRole,
+  children,
+}: {
+  initialRole: UserRole;
+  children: ReactNode;
+}) {
+  const [role, setRole] = useState<UserRole>(initialRole);
   return (
     <RoleContext.Provider value={{ role, setRole }}>
       {children}
