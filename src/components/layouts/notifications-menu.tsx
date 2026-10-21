@@ -1,0 +1,105 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/ui/icon";
+import { useAssignments } from "@/stores/assignments-store";
+import { useProjects } from "@/stores/projects-store";
+import { useRole } from "@/stores/role-store";
+import { formatDate } from "@/utils/format-date";
+
+export function NotificationsMenu() {
+  const { role } = useRole();
+  const { selectProject } = useProjects();
+  const { getNotifications, isRead, markRead } = useAssignments();
+  const [open, setOpen] = useState(false);
+  // Keys that were unread when the panel opened, so they stay highlighted
+  // while the user reads them.
+  const [freshKeys, setFreshKeys] = useState<string[]>([]);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  const notifications = getNotifications(role);
+  const unread = notifications.filter((item) => !isRead(item.key));
+
+  useEffect(() => {
+    if (!open) return;
+    function close(event: MouseEvent | KeyboardEvent) {
+      if (event instanceof KeyboardEvent) {
+        if (event.key !== "Escape") return;
+        buttonRef.current?.focus();
+      } else if (menuRef.current?.contains(event.target as Node)) {
+        return;
+      }
+      setOpen(false);
+    }
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
+  function toggle() {
+    // Opening the list counts as reading what's in it.
+    if (!open) {
+      setFreshKeys(unread.map((item) => item.key));
+      markRead(notifications.map((item) => item.key));
+    }
+    setOpen(!open);
+  }
+
+  return (
+    <div className="notifications" ref={menuRef}>
+      <button
+        ref={buttonRef}
+        className="icon-button notification"
+        aria-label={
+          unread.length
+            ? `Notifications, ${unread.length} unread`
+            : "Notifications"
+        }
+        aria-expanded={open}
+        aria-controls="notifications-panel"
+        onClick={toggle}
+      >
+        <Icon name="bell" />
+        {unread.length > 0 && <i />}
+      </button>
+      {open && (
+        <div
+          className="notifications-panel"
+          id="notifications-panel"
+          role="region"
+          aria-label="Notifications"
+        >
+          <h2>Notifications</h2>
+          {notifications.length ? (
+            <ul>
+              {notifications.map((item) => (
+                <li key={item.key}>
+                  <Link
+                    href={item.href}
+                    className={freshKeys.includes(item.key) ? "unread" : ""}
+                    onClick={() => {
+                      selectProject(item.projectId);
+                      setOpen(false);
+                    }}
+                  >
+                    <span>{item.text}</span>
+                    <small>{formatDate(item.at.slice(0, 10))}</small>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="notifications-empty">
+              You’re all caught up. Assignment updates appear here.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

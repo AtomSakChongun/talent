@@ -1,0 +1,139 @@
+"use client";
+
+import Link from "next/link";
+import { Icon } from "@/components/ui/icon";
+import { PageHeader } from "@/components/ui/page-header";
+import { Pagination } from "@/components/ui/pagination";
+import { Select } from "@/components/ui/select";
+import { SoonButton } from "@/components/ui/soon-button";
+import { Tag } from "@/components/ui/tag";
+import { paths } from "@/config/paths";
+import { usePagination } from "@/hooks/use-pagination";
+import { useAssignments } from "@/stores/assignments-store";
+import { useProjects } from "@/stores/projects-store";
+import { useSkilledEmployees } from "@/stores/skills-store";
+import type { Employee } from "@/types/models";
+import { useShortlist } from "../stores/shortlist-store";
+import { getMatch } from "../utils/get-match";
+import { MatchCard } from "./match-card";
+
+export function SmartMatching({
+  employees: baseEmployees,
+}: {
+  employees: Employee[];
+}) {
+  const employees = useSkilledEmployees(baseEmployees);
+  const { projects, selectedProject, selectProject } = useProjects();
+  const { activeProjectsOf } = useAssignments();
+  const { getShortlist, toggle } = useShortlist();
+  // Ended projects can't take new people.
+  const openProjects = projects.filter((item) => item.status !== "Completed");
+  const project =
+    openProjects.find((item) => item.id === selectedProject.id) ??
+    openProjects[0];
+  const matches = project
+    ? employees
+        .map((employee) =>
+          getMatch(
+            employee,
+            project,
+            activeProjectsOf(employee.id).filter(
+              (item) => item.id !== project.id,
+            ).length,
+          ),
+        )
+        .sort((a, b) => b.score - a.score)
+    : [];
+  const pager = usePagination(matches);
+
+  if (!project) {
+    return (
+      <>
+        <PageHeader
+          title="Smart matching"
+          description="Compare candidates with clear, evidence-based match reasons."
+        />
+        <div className="card empty-state">
+          <h2>No open projects</h2>
+          <p>Create a project to see who fits it best.</p>
+        </div>
+      </>
+    );
+  }
+
+  const shortlist = getShortlist(project.id);
+
+  return (
+    <>
+      <PageHeader
+        title="Smart matching"
+        description="Compare candidates with clear, evidence-based match reasons."
+        action={
+          shortlist.length > 0 && (
+            <Link className="button primary" href={paths.project(project.id)}>
+              Review shortlist ({shortlist.length}) <Icon name="arrow" />
+            </Link>
+          )
+        }
+      />
+      <div className="match-project card">
+        <div className="project-selector-icon">
+          <Icon name="briefcase" />
+        </div>
+        <div>
+          <span id="matching-project-label">Matching candidates for</span>
+          <Select
+            className="select-bare"
+            labelledBy="matching-project-label"
+            value={project.id}
+            onChange={selectProject}
+            options={openProjects.map((item) => ({
+              value: item.id,
+              label: item.name,
+            }))}
+          />
+        </div>
+        <div className="match-requirements">
+          <div className="tags">
+            {project.skills.map((skill) => (
+              <Tag key={skill}>{skill}</Tag>
+            ))}
+          </div>
+          <span>
+            {project.role} · {project.teamSize} people
+          </span>
+        </div>
+      </div>
+      <div className="matching-toolbar">
+        <div>
+          <strong>{matches.length} candidates ranked</strong>
+          <span>Based on your project requirements</span>
+        </div>
+        <SoonButton>
+          <Icon name="filter" />
+          Adjust weighting
+        </SoonButton>
+      </div>
+      <div className="match-list">
+        {pager.pageItems.map((match, index) => (
+          <MatchCard
+            key={match.employee.id}
+            match={match}
+            rank={pager.offset + index + 1}
+            requiredSkillCount={project.skills.length}
+            shortlisted={shortlist.includes(match.employee.id)}
+            onToggleShortlist={() => toggle(project.id, match.employee.id)}
+          />
+        ))}
+      </div>
+      <div className="card pagination-card">
+        <Pagination
+          {...pager}
+          noun="candidates"
+          onPageChange={pager.setPage}
+          onPageSizeChange={pager.setPageSize}
+        />
+      </div>
+    </>
+  );
+}

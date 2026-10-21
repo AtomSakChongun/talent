@@ -1,0 +1,58 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Sidebar } from "./sidebar";
+import { Topbar } from "./topbar";
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const [mobileNav, setMobileNav] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+
+  function closeNav() {
+    setMobileNav(false);
+    menuButtonRef.current?.focus();
+  }
+
+  // On small screens the drawer takes focus when it opens and Escape closes
+  // it. While closed, CSS hides it from the tab order.
+  useEffect(() => {
+    if (!mobileNav) return;
+    sidebarRef.current?.querySelector<HTMLElement>(".mobile-close")?.focus();
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMobileNav(false);
+        menuButtonRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mobileNav]);
+
+  return (
+    <div className="app-shell">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+      <Sidebar ref={sidebarRef} mobileOpen={mobileNav} onClose={closeNav} />
+      {mobileNav && (
+        <button
+          className="nav-overlay"
+          onClick={closeNav}
+          aria-label="Close navigation"
+          tabIndex={-1}
+        />
+      )}
+      <div className="main-area">
+        <Topbar
+          menuButtonRef={menuButtonRef}
+          navOpen={mobileNav}
+          onOpenNav={() => setMobileNav(true)}
+        />
+        <main className="content" id="main-content" tabIndex={-1}>
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

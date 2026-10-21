@@ -1,0 +1,78 @@
+export type UserRole = "Manager" | "Lead" | "Employee";
+
+export type AvatarColor = "mint" | "blue" | "violet" | "amber" | "rose" | "cyan";
+
+export type Employee = {
+  id: number;
+  name: string;
+  initials: string;
+  role: string;
+  level: string;
+  experience: number;
+  skills: string[];
+  goal: string;
+  color: AvatarColor;
+  /** The team lead this person reports to; a lead points at themselves. */
+  teamLeadId: number;
+};
+
+export type ProjectPriority = "High" | "Medium" | "Low";
+
+// Projects have no planned dates: they run until a lead ends them.
+export type ProjectStatus = "Draft" | "Matching" | "Staffed" | "Completed";
+
+export type Project = {
+  id: number;
+  name: string;
+  client: string;
+  description: string;
+  skills: string[];
+  teamSize: number;
+  role: string;
+  status: ProjectStatus;
+  priority: ProjectPriority;
+  endedAt?: string;
+};
+
+export type Person = Pick<Employee, "name" | "initials" | "color">;
+
+// Lifecycle after the lead sends the request. "Shortlisted" and "Confirmed"
+// stay local to the lead's draft until they finalize. Ending a project turns
+// Accepted into Completed and cancels requests nobody answered.
+export type AssignmentStatus =
+  | "Pending"
+  | "Accepted"
+  | "Declined"
+  | "Completed"
+  | "Cancelled";
+
+export type Assignment = {
+  id: number;
+  projectId: number;
+  employeeId: number;
+  status: AssignmentStatus;
+  message: string;
+  requestedBy: Person;
+  requestedAt: string;
+  respondedAt?: string;
+  completedAt?: string;
+};
+
+export type SkillLevel = "Beginner" | "Intermediate" | "Advanced" | "Expert";
+
+export const SKILL_LEVELS: SkillLevel[] = [
+  "Beginner",
+  "Intermediate",
+  "Advanced",
+  "Expert",
+];
+
+export type EmployeeSkill = {
+  name: string;
+  category: string;
+  level: SkillLevel;
+  /** Confirmed by a team lead or manager. */
+  verified: boolean;
+  /** The person is actively growing this skill. */
+  goal: boolean;
+};

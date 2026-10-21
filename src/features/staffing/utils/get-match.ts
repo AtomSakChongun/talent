@@ -1,0 +1,36 @@
+import type { Employee, Project } from "@/types/models";
+import type { Match } from "../types";
+
+// Free capacity is judged by how many projects someone is already on:
+// 0 → 20 points, 1 → 12, 2 → 4, 3 or more → 0.
+export function capacityScore(activeProjects: number) {
+  return Math.max(0, 20 - activeProjects * 8);
+}
+
+export function getMatch(
+  employee: Employee,
+  project: Project,
+  activeProjects = 0,
+): Match {
+  const matched = project.skills.filter((skill) =>
+    employee.skills.includes(skill),
+  );
+  const skillScore = project.skills.length
+    ? matched.length / project.skills.length
+    : 0;
+  const roleBoost = employee.role
+    .toLowerCase()
+    .includes(project.role.split(" ")[0].toLowerCase())
+    ? 8
+    : 0;
+  const score = Math.min(
+    98,
+    Math.round(
+      skillScore * 65 +
+        capacityScore(activeProjects) +
+        Math.min(employee.experience, 8) +
+        roleBoost,
+    ),
+  );
+  return { employee, score, matched, activeProjects };
+}

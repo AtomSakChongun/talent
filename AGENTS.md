@@ -1,3 +1,10 @@
+## READ FIRST: Frontend Structure
+
+Before creating, editing, or moving any file in `src/`, you MUST read [`docs/FRONTEND_STRUCTURE.md`](docs/FRONTEND_STRUCTURE.md) and follow it.
+For product behavior (roles, permissions, matching, assignment flow), read [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md).
+This project uses a feature-based structure (Bulletproof React): code lives in `src/features/<feature>/`, `src/app/` is a thin routing layer, and features must never import from other features.
+If a task conflicts with those rules, stop and ask instead of inventing a new convention.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
