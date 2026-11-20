@@ -9,6 +9,7 @@ import { useAssignments } from "@/stores/assignments-store";
 import { useProjects } from "@/stores/projects-store";
 import { useRole } from "@/stores/role-store";
 import { useSkilledEmployees } from "@/stores/skills-store";
+import { isStaffable } from "@/utils/staffable";
 import { AttentionList, type AttentionItem } from "./attention-list";
 import { MetricCard } from "./metric-card";
 import { RecentlyAvailable } from "./recently-available";
@@ -22,11 +23,13 @@ export function Dashboard() {
   const { assignments, activeProjectsOf } = useAssignments();
   const isLead = role === "Lead";
 
-  const people = employees.map((employee) => ({
+  // Managers don't take projects, so they aren't counted as free or busy.
+  const people = employees.filter(isStaffable).map((employee) => ({
     employee,
     projectCount: activeProjectsOf(employee.id).length,
   }));
   const free = people.filter((person) => !person.projectCount).length;
+  const managers = employees.length - people.length;
   const pending = assignments.filter((item) => item.status === "Pending");
   const running = projects.filter((p) => p.status !== "Completed");
   const staffed = running.filter((p) => p.status === "Staffed").length;
@@ -87,7 +90,13 @@ export function Dashboard() {
         <MetricCard
           label="Total employees"
           value={String(employees.length)}
-          note={`${employees.length - free} on a project`}
+          note={[
+            `${people.length - free} on a project`,
+            managers > 0 &&
+              `${managers} ${managers === 1 ? "manager" : "managers"}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         />
         <MetricCard
           label="Free for new work"

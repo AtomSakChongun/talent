@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { ProjectChips } from "@/components/ui/project-chips";
@@ -18,7 +18,7 @@ export function InvitationCard({
 }: {
   invite: Invitation;
   currentProjects: Project[];
-  onRespond: (status: AssignmentStatus) => void;
+  onRespond: (status: AssignmentStatus, reason?: string) => void;
 }) {
   const { project, assignment } = invite;
   const decision =
@@ -29,6 +29,11 @@ export function InvitationCard({
   const otherProjects = currentProjects.filter(
     (item) => item.id !== project.id,
   );
+  // Answers can change until the lead stops staffing the project.
+  const canChange = project.status === "Matching";
+  const [declining, setDeclining] = useState(false);
+  const [reason, setReason] = useState("");
+  const reasonId = useId();
 
   // The buttons unmount after a response, so move focus to what replaced
   // them instead of dropping it to the page.
@@ -39,10 +44,11 @@ export function InvitationCard({
     responseRef.current
       ?.querySelector<HTMLElement>("[data-autofocus]")
       ?.focus();
-  }, [decision]);
-  const respond = (status: AssignmentStatus) => {
+  }, [decision, declining]);
+  const respond = (status: AssignmentStatus, note?: string) => {
     responded.current = true;
-    onRespond(status);
+    setDeclining(false);
+    onRespond(status, note);
   };
 
   return (
@@ -74,8 +80,8 @@ export function InvitationCard({
         <div className="invitation-message">
           <Avatar employee={assignment.requestedBy} small />
           <p>
-            <strong>{assignment.requestedBy.name}</strong>
-            <span>“{assignment.message}”</span>
+            <strong>Invited by {assignment.requestedBy.name}</strong>
+            <span>{assignment.message}</span>
           </p>
         </div>
         <div className="invitation-details">
@@ -128,11 +134,53 @@ export function InvitationCard({
               <span>
                 {accepted
                   ? "The team lead has been notified."
-                  : "The team lead will find another candidate."}
+                  : assignment.declineReason
+                    ? `Your reason: “${assignment.declineReason}”`
+                    : "The team lead will find another candidate."}
               </span>
             </div>
-            <button onClick={() => respond("Pending")}>Change response</button>
+            {canChange && (
+              <button
+                onClick={() => {
+                  setReason(assignment.declineReason ?? "");
+                  respond("Pending");
+                }}
+              >
+                Change response
+              </button>
+            )}
           </div>
+        ) : declining ? (
+          <form
+            className="decline-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              respond("Declined", reason);
+            }}
+          >
+            <label htmlFor={reasonId}>
+              Reason for declining <span>(optional)</span>
+            </label>
+            <textarea
+              id={reasonId}
+              data-autofocus
+              rows={3}
+              maxLength={200}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="e.g. Fully booked until the current release ships"
+            />
+            <button className="button secondary full" type="submit">
+              Decline invitation
+            </button>
+            <button
+              className="button text-only full"
+              type="button"
+              onClick={() => setDeclining(false)}
+            >
+              Cancel
+            </button>
+          </form>
         ) : (
           <div className="response-actions">
             <button
@@ -145,7 +193,10 @@ export function InvitationCard({
             </button>
             <button
               className="button secondary full"
-              onClick={() => respond("Declined")}
+              onClick={() => {
+                responded.current = true;
+                setDeclining(true);
+              }}
             >
               Decline
             </button>

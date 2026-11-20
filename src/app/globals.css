@@ -1118,6 +1118,12 @@ kbd {
 .field .select-trigger:focus-visible {
   border-color: var(--ink);
 }
+.field-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 400;
+}
 .field input::placeholder,
 .field textarea::placeholder {
   color: var(--subtle);
@@ -1355,6 +1361,10 @@ kbd {
     0 0 0 1px var(--green-line),
     var(--shadow);
   padding-top: 25px;
+}
+/* The label sits half outside the card; leave room so it clears the legend. */
+.match-card.best:first-child {
+  margin-top: 14px;
 }
 .best-label {
   position: absolute;
@@ -2227,6 +2237,43 @@ kbd {
 .response-confirmation.declined {
   color: var(--red);
   background: var(--red-pale);
+}
+.decline-form {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.decline-form label {
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.decline-form label span {
+  color: var(--muted);
+  font-weight: 400;
+}
+.decline-form textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 10px;
+  font: inherit;
+  font-size: var(--text-small);
+  color: var(--ink);
+  resize: vertical;
+}
+.decline-form textarea::placeholder {
+  color: var(--subtle);
+}
+.decline-reason {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-style: italic;
+}
+/* Small screens stack the decision panel below every recommendation, so the
+   finalize action moves up next to the shortlist it acts on. */
+.finalize-inline {
+  display: none;
 }
 .response-confirmation strong,
 .response-confirmation span {
@@ -4063,6 +4110,29 @@ main:focus-visible {
 }
 
 @media (max-width: 800px) {
+  .finalize-inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--white);
+  }
+  .finalize-inline p {
+    margin: 0;
+    font-size: var(--text-small);
+    font-weight: 600;
+  }
+  .finalize-inline .button {
+    flex: 1 1 200px;
+  }
+  .decision-panel > .button.primary {
+    display: none;
+  }
   .sidebar {
     transform: translateX(-100%);
     width: 270px;

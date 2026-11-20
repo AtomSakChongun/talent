@@ -8,10 +8,19 @@ import {
   type ReactNode,
 } from "react";
 import type { AvatarColor, Employee } from "@/types/models";
+import { fullName, initialsOf } from "@/utils/person-name";
 
 export type EmployeeInput = Pick<
   Employee,
-  "name" | "email" | "role" | "level" | "experience" | "goal" | "teamLeadId"
+  | "firstName"
+  | "lastName"
+  | "email"
+  | "role"
+  | "level"
+  | "experience"
+  | "goal"
+  | "accessRole"
+  | "teamLeadId"
 >;
 
 /** A one-off confirmation for the page the person lands on after saving. */
@@ -38,15 +47,18 @@ const AVATAR_COLORS: AvatarColor[] = [
 
 const EmployeesContext = createContext<EmployeesStore | null>(null);
 
-export function initialsOf(name: string) {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return "?";
-  const last = words.length > 1 ? words[words.length - 1][0] : "";
-  return (words[0][0] + last).toUpperCase();
-}
-
 export function avatarColorFor(id: number): AvatarColor {
   return AVATAR_COLORS[(id - 1) % AVATAR_COLORS.length];
+}
+
+// A team lead leads their own team; a manager sits above teams.
+function teamLeadFor(
+  id: number,
+  person: Pick<Employee, "accessRole" | "teamLeadId">,
+) {
+  if (person.accessRole === "Lead") return id;
+  if (person.accessRole === "Manager") return null;
+  return person.teamLeadId;
 }
 
 export function nextEmployeeId(employees: Employee[]) {
@@ -71,7 +83,9 @@ export function EmployeesProvider({
     const employee: Employee = {
       ...input,
       id,
-      initials: initialsOf(input.name),
+      name: fullName(input.firstName, input.lastName),
+      initials: initialsOf(input.firstName, input.lastName),
+      teamLeadId: teamLeadFor(id, input),
       color: avatarColorFor(id),
       skills: [],
     };
@@ -81,15 +95,16 @@ export function EmployeesProvider({
 
   function updateEmployee(id: number, changes: Partial<EmployeeInput>) {
     setEmployees((current) =>
-      current.map((employee) =>
-        employee.id === id
-          ? {
-              ...employee,
-              ...changes,
-              initials: initialsOf(changes.name ?? employee.name),
-            }
-          : employee,
-      ),
+      current.map((employee) => {
+        if (employee.id !== id) return employee;
+        const next = { ...employee, ...changes };
+        return {
+          ...next,
+          name: fullName(next.firstName, next.lastName),
+          initials: initialsOf(next.firstName, next.lastName),
+          teamLeadId: teamLeadFor(id, next),
+        };
+      }),
     );
   }
 

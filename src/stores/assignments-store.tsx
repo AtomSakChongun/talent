@@ -36,7 +36,7 @@ type AssignmentsStore = {
   assignments: Assignment[];
   currentEmployeeId: number;
   finalize: (request: FinalizeRequest) => void;
-  respond: (id: number, status: AssignmentStatus) => void;
+  respond: (id: number, status: AssignmentStatus, reason?: string) => void;
   endProject: (projectId: number) => void;
   activeProjectsOf: (employeeId: number) => Project[];
   historyOf: (employeeId: number) => ProjectHistoryEntry[];
@@ -90,7 +90,7 @@ export function AssignmentsProvider({
     });
   }
 
-  function respond(id: number, status: AssignmentStatus) {
+  function respond(id: number, status: AssignmentStatus, reason?: string) {
     const next = assignments.map((item) =>
       item.id === id
         ? {
@@ -98,6 +98,8 @@ export function AssignmentsProvider({
             status,
             respondedAt:
               status === "Pending" ? undefined : new Date().toISOString(),
+            declineReason:
+              status === "Declined" ? reason?.trim() || undefined : undefined,
           }
         : item,
     );
@@ -184,7 +186,10 @@ export function AssignmentsProvider({
         const respondedNow =
           changed && (item.status === "Accepted" || item.status === "Declined");
         const completedNow = changed && item.status === "Completed";
-        const response = item.status === "Accepted" ? "accepted" : "declined";
+        const response =
+          item.status === "Accepted"
+            ? "accepted"
+            : `declined${item.declineReason ? ` (“${item.declineReason}”)` : ""}`;
 
         if (role === "Employee") {
           if (item.employeeId !== currentEmployeeId) return [];

@@ -1,5 +1,13 @@
 export type UserRole = "Manager" | "Lead" | "Employee";
 
+export const USER_ROLES: UserRole[] = ["Employee", "Lead", "Manager"];
+
+export const USER_ROLE_LABELS: Record<UserRole, string> = {
+  Employee: "Employee",
+  Lead: "Team lead",
+  Manager: "Manager",
+};
+
 export type AvatarColor = "mint" | "blue" | "violet" | "amber" | "rose" | "cyan";
 
 export type EmployeeLevel = "Junior" | "Mid-level" | "Senior" | "Lead";
@@ -13,6 +21,9 @@ export const EMPLOYEE_LEVELS: EmployeeLevel[] = [
 
 export type Employee = {
   id: number;
+  firstName: string;
+  lastName: string;
+  /** "First Last", derived from firstName and lastName; never edited directly. */
   name: string;
   /** Company email; sign-in accounts use the same address. */
   email: string;
@@ -23,8 +34,13 @@ export type Employee = {
   skills: string[];
   goal: string;
   color: AvatarColor;
-  /** The team lead this person reports to; a lead points at themselves. */
-  teamLeadId: number;
+  /** What they can see and do in TalentMatch (docs/REQUIREMENTS.md §2). */
+  accessRole: UserRole;
+  /**
+   * The team lead this person reports to. A team lead points at themselves;
+   * managers sit above teams and have none.
+   */
+  teamLeadId: number | null;
 };
 
 export type ProjectPriority = "High" | "Medium" | "Low";
@@ -66,6 +82,8 @@ export type Assignment = {
   requestedBy: Person;
   requestedAt: string;
   respondedAt?: string;
+  /** Optional note the employee leaves when declining. */
+  declineReason?: string;
   completedAt?: string;
 };
 

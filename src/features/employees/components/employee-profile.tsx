@@ -29,7 +29,10 @@ export function EmployeeProfile({
   const { skillsOf } = useSkills();
   const isEmployee = role === "Employee";
   if (!employee) return <EmployeeNotFound />;
-  const lead = employeeById(employee.teamLeadId);
+  const lead =
+    employee.teamLeadId === null
+      ? undefined
+      : employeeById(employee.teamLeadId);
   const currentProjects = activeProjectsOf(employee.id);
   const history = historyOf(employee.id);
   const skills = skillsOf(employee.id);
@@ -72,9 +75,11 @@ export function EmployeeProfile({
               </span>
               <span>
                 <Icon name="users" size={14} />
-                {lead?.id === employee.id
-                  ? "Leads their own team"
-                  : `Reports to ${lead?.name ?? "no one yet"}`}
+                {employee.accessRole === "Manager"
+                  ? "Manager · oversees every team"
+                  : lead?.id === employee.id
+                    ? "Leads their own team"
+                    : `Reports to ${lead?.name ?? "no one yet"}`}
               </span>
             </div>
           </div>

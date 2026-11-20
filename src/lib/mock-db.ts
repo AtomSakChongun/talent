@@ -12,10 +12,14 @@ import type {
 // Who each role is "logged in" as until auth exists.
 export const CURRENT_EMPLOYEE_ID = 1;
 export const LEAD_ID = 7;
+export const SOPHIA_ID = 8;
+export const MANAGER_ID = 9;
 
 export const employees: Employee[] = [
   {
     id: 1,
+    firstName: "Maya",
+    lastName: "Chen",
     name: "Maya Chen",
     email: "maya@sirisoft.co.th",
     initials: "MC",
@@ -25,10 +29,13 @@ export const employees: Employee[] = [
     skills: ["React", "TypeScript", "Design Systems", "Node.js"],
     goal: "Grow technical leadership and mentoring",
     color: "mint",
+    accessRole: "Employee",
     teamLeadId: LEAD_ID,
   },
   {
     id: 2,
+    firstName: "Liam",
+    lastName: "Foster",
     name: "Liam Foster",
     email: "liam@sirisoft.co.th",
     initials: "LF",
@@ -38,10 +45,13 @@ export const employees: Employee[] = [
     skills: ["React", "Node.js", "PostgreSQL", "AWS"],
     goal: "Deepen cloud architecture expertise",
     color: "blue",
+    accessRole: "Employee",
     teamLeadId: LEAD_ID,
   },
   {
     id: 3,
+    firstName: "Sofia",
+    lastName: "Patel",
     name: "Sofia Patel",
     email: "sofia@sirisoft.co.th",
     initials: "SP",
@@ -51,10 +61,13 @@ export const employees: Employee[] = [
     skills: ["Figma", "UX Research", "Design Systems", "Prototyping"],
     goal: "Lead cross-functional discovery",
     color: "violet",
-    teamLeadId: LEAD_ID,
+    accessRole: "Employee",
+    teamLeadId: SOPHIA_ID,
   },
   {
     id: 4,
+    firstName: "Noah",
+    lastName: "Williams",
     name: "Noah Williams",
     email: "noah@sirisoft.co.th",
     initials: "NW",
@@ -64,10 +77,13 @@ export const employees: Employee[] = [
     skills: ["Python", "Node.js", "PostgreSQL", "AWS"],
     goal: "Build expertise in ML infrastructure",
     color: "amber",
+    accessRole: "Employee",
     teamLeadId: LEAD_ID,
   },
   {
     id: 5,
+    firstName: "Ava",
+    lastName: "Rodriguez",
     name: "Ava Rodriguez",
     email: "ava@sirisoft.co.th",
     initials: "AR",
@@ -77,10 +93,13 @@ export const employees: Employee[] = [
     skills: ["Playwright", "TypeScript", "CI/CD", "API Testing"],
     goal: "Move into quality engineering leadership",
     color: "rose",
+    accessRole: "Employee",
     teamLeadId: LEAD_ID,
   },
   {
     id: 6,
+    firstName: "Ethan",
+    lastName: "Brooks",
     name: "Ethan Brooks",
     email: "ethan@sirisoft.co.th",
     initials: "EB",
@@ -90,10 +109,13 @@ export const employees: Employee[] = [
     skills: ["React Native", "TypeScript", "iOS", "Firebase"],
     goal: "Strengthen native iOS development",
     color: "cyan",
-    teamLeadId: LEAD_ID,
+    accessRole: "Employee",
+    teamLeadId: SOPHIA_ID,
   },
   {
     id: 7,
+    firstName: "Daniel",
+    lastName: "Kim",
     name: "Daniel Kim",
     email: "daniel@sirisoft.co.th",
     initials: "DK",
@@ -103,7 +125,40 @@ export const employees: Employee[] = [
     skills: ["React", "TypeScript", "Node.js", "Leadership"],
     goal: "Grow two engineers into tech leads this year",
     color: "blue",
+    accessRole: "Lead",
     teamLeadId: LEAD_ID,
+  },
+  {
+    id: SOPHIA_ID,
+    firstName: "Sophia",
+    lastName: "Bennett",
+    name: "Sophia Bennett",
+    email: "sophia@sirisoft.co.th",
+    initials: "SB",
+    role: "Product & Mobile Team Lead",
+    level: "Lead",
+    experience: 10,
+    skills: ["Product Strategy", "Figma", "React Native", "Leadership"],
+    goal: "Ship the mobile design system across every product team",
+    color: "violet",
+    accessRole: "Lead",
+    teamLeadId: SOPHIA_ID,
+  },
+  {
+    id: MANAGER_ID,
+    firstName: "Olivia",
+    lastName: "Hart",
+    name: "Olivia Hart",
+    email: "olivia@sirisoft.co.th",
+    initials: "OH",
+    role: "People Operations Manager",
+    level: "Lead",
+    experience: 14,
+    skills: ["People Management", "Hiring", "Leadership"],
+    goal: "Give every engineer a clear growth path by Q2",
+    color: "mint",
+    accessRole: "Manager",
+    teamLeadId: null,
   },
 ];
 
@@ -266,7 +321,13 @@ function categorize(name: string) {
     return "Design";
   }
   if (["AWS", "Firebase", "CI/CD"].includes(name)) return "Cloud";
-  if (name === "Leadership") return "Leadership";
+  if (
+    ["Leadership", "People Management", "Hiring", "Product Strategy"].includes(
+      name,
+    )
+  ) {
+    return "Leadership";
+  }
   return "Engineering";
 }
 
@@ -313,6 +374,14 @@ export const accounts: SessionUser[] = [
     title: "Engineering Team Lead",
     role: "Lead",
     employeeId: LEAD_ID,
+  },
+  {
+    email: "sophia@sirisoft.co.th",
+    name: "Sophia Bennett",
+    initials: "SB",
+    title: "Product & Mobile Team Lead",
+    role: "Lead",
+    employeeId: SOPHIA_ID,
   },
   {
     email: "maya@sirisoft.co.th",

@@ -11,6 +11,7 @@ import { useEmployees } from "@/stores/employees-store";
 import { useAssignments } from "@/stores/assignments-store";
 import { useRole } from "@/stores/role-store";
 import type { Employee } from "@/types/models";
+import { isStaffable } from "@/utils/staffable";
 
 // Who is working on what right now. A lead sees their own team (themselves
 // included); a manager sees everyone.
@@ -22,7 +23,7 @@ export function TeamAssignments({ lead }: { lead: Employee }) {
   const people = (
     isLead
       ? employees.filter((employee) => employee.teamLeadId === lead.id)
-      : employees
+      : employees.filter(isStaffable)
   )
     .map((employee) => ({
       employee,

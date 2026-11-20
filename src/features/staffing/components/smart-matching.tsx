@@ -13,6 +13,7 @@ import { useEmployees } from "@/stores/employees-store";
 import { useAssignments } from "@/stores/assignments-store";
 import { useProjects } from "@/stores/projects-store";
 import { useSkilledEmployees } from "@/stores/skills-store";
+import { isStaffable } from "@/utils/staffable";
 import { useShortlist } from "../stores/shortlist-store";
 import { getMatch } from "../utils/get-match";
 import { MatchCard } from "./match-card";
@@ -30,6 +31,7 @@ export function SmartMatching() {
     openProjects[0];
   const matches = project
     ? employees
+        .filter(isStaffable)
         .map((employee) =>
           getMatch(
             employee,

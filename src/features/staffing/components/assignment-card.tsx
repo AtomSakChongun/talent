@@ -24,6 +24,7 @@ export function AssignmentCard({
   match,
   state,
   currentProjects,
+  declineReason,
   canConfirm,
   onRemove,
   onToggleConfirm,
@@ -31,6 +32,7 @@ export function AssignmentCard({
   match: Match;
   state: CandidateState;
   currentProjects: Project[];
+  declineReason?: string;
   canConfirm: boolean;
   onRemove: () => void;
   onToggleConfirm: () => void;
@@ -52,6 +54,9 @@ export function AssignmentCard({
             <Tag key={skill}>{skill}</Tag>
           ))}
         </div>
+        {state === "Declined" && declineReason && (
+          <p className="decline-reason">“{declineReason}”</p>
+        )}
       </div>
       <div className="workload-box">
         <span>Current projects</span>

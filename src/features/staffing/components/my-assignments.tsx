@@ -26,8 +26,11 @@ export function MyAssignments({ employee }: { employee: Employee }) {
 
   const invitations = assignments.flatMap((assignment): Invitation[] => {
     if (assignment.employeeId !== employee.id) return [];
+    // Declined invitations stay listed so the answer can still be changed.
     const visible =
-      assignment.status === "Pending" || answered.includes(assignment.id);
+      assignment.status === "Pending" ||
+      assignment.status === "Declined" ||
+      answered.includes(assignment.id);
     const project = projects.find((item) => item.id === assignment.projectId);
     return visible && project && project.status !== "Completed"
       ? [{ assignment, project }]
@@ -149,11 +152,11 @@ export function MyAssignments({ employee }: { employee: Employee }) {
               key={invite.assignment.id}
               invite={invite}
               currentProjects={currentProjects}
-              onRespond={(status) => {
+              onRespond={(status, reason) => {
                 setAnswered((ids) => [
                   ...new Set([...ids, invite.assignment.id]),
                 ]);
-                respond(invite.assignment.id, status);
+                respond(invite.assignment.id, status, reason);
               }}
             />
           ))
