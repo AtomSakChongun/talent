@@ -226,6 +226,7 @@ export async function getEmployee(id: number): Promise<Employee | undefined> {
 - **Dropdown ใช้ `Select` (`components/ui/select.tsx`) เท่านั้น** ห้ามใช้ `<select>` ตรงๆ เพราะ popup ของ OS ตกแต่งไม่ได้
   ส่งชื่อผ่าน `labelledBy` (id ของ label ที่มองเห็น) หรือ `label` (ซ่อนไว้สำหรับ screen reader) และอย่าห่อด้วย `<label>`
   variant: `select-dark` (sidebar), `select-bare` (หัวข้อ), `select-compact` (ในการ์ด)
+  ถ้ารายการยาวและควรพิมพ์ค้นหาได้ ใช้ `Combobox` (`components/ui/combobox.tsx`) แทน — พิมพ์เพื่อกรอง แต่เลือกได้เฉพาะค่าในรายการ (เช่น Job position)
 - **ห้ามมีปุ่มที่กดแล้วไม่เกิดอะไร** ถ้าฟีเจอร์ยังไม่ได้ทำ ให้ใช้ `SoonButton` (`components/ui/soon-button.tsx`) ซึ่งแสดงป้าย "Soon"
   และตัวเลข/badge ต้องคำนวณจากข้อมูลจริง ห้ามเขียนตัวเลขตายตัว
 

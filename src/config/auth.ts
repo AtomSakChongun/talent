@@ -5,6 +5,9 @@ export const COMPANY_NAME = "Sirisoft";
 // Only work emails on this domain can sign in.
 export const COMPANY_EMAIL_DOMAIN = "sirisoft.co.th";
 
+// Shortest temporary password a manager can set for a new employee.
+export const MIN_PASSWORD_LENGTH = 8;
+
 export const SESSION_COOKIE = "tm_session";
 
 // The backend's access token (JWT), kept in its own httpOnly cookie so the

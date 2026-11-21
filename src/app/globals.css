@@ -3060,6 +3060,31 @@ kbd {
   min-height: 40px;
   font-weight: 500;
 }
+/* Combobox: a filterable text input that reuses the Select list */
+.combobox input {
+  padding-right: 34px;
+}
+.combobox > svg {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: var(--subtle);
+  pointer-events: none;
+  transform: translateY(-50%) rotate(90deg);
+  transition: transform 0.18s ease;
+}
+.combobox.open > svg {
+  transform: translateY(-50%) rotate(-90deg);
+}
+.select-list li.select-empty {
+  color: var(--muted);
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  .combobox > svg {
+    transition: none;
+  }
+}
 .select-dark .select-trigger {
   background: var(--sidebar-raised);
   border-color: rgba(255, 255, 255, 0.12);
@@ -3904,8 +3929,22 @@ main:focus-visible {
 
 /* Employee form (Add employee / Edit profile) */
 .field input[aria-invalid="true"],
+.field .select.invalid .select-trigger,
 .number-input.invalid {
   border-color: var(--red);
+}
+.select-value.placeholder {
+  color: var(--muted);
+  font-weight: 400;
+}
+.required-mark {
+  margin-left: 2px;
+  color: var(--red);
+}
+.optional-mark {
+  margin-left: 4px;
+  color: var(--muted);
+  font-weight: 400;
 }
 .number-input.invalid input {
   border-color: var(--line);

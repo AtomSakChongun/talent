@@ -1,10 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import {
+  useState,
+  type FocusEvent,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { Avatar } from "@/components/ui/avatar";
+import { Combobox } from "@/components/ui/combobox";
 import { Select } from "@/components/ui/select";
-import { COMPANY_EMAIL_DOMAIN, isCompanyEmail } from "@/config/auth";
+import {
+  COMPANY_EMAIL_DOMAIN,
+  isCompanyEmail,
+  MIN_PASSWORD_LENGTH,
+} from "@/config/auth";
 import {
   avatarColorFor,
   nextEmployeeId,
@@ -16,16 +26,29 @@ import {
   USER_ROLE_LABELS,
   USER_ROLES,
   type Employee,
+  type EmployeeLevel,
   type UserRole,
 } from "@/types/models";
 import { fullName, initialsOf } from "@/utils/person-name";
+import type {
+  AccessRoleOption,
+  EmployeeFormField,
+  JobPositionOption,
+  LevelOption,
+  TeamLeadOption,
+} from "../types";
+import { MAX_EXPERIENCE } from "../utils/limits";
 import type { ProfileAccess } from "../utils/profile-access";
 
-const MAX_EXPERIENCE = 50;
+// Level starts empty on Add employee so it has to be chosen on purpose.
+type Values = Omit<EmployeeInput, "experience" | "level"> & {
+  experience: string;
+  level: EmployeeLevel | "";
+};
+type FieldName = EmployeeFormField;
 
-type Values = Omit<EmployeeInput, "experience"> & { experience: string };
-type FieldName =
-  "firstName" | "lastName" | "email" | "role" | "accessRole" | "experience";
+/** A save the server refused; `field` puts the message next to that input. */
+export type SubmitError = { message: string; field?: FieldName };
 type Errors = Partial<Record<FieldName, string>>;
 
 // Order matters: focus goes to the first field with a problem.
@@ -34,8 +57,11 @@ const FIELD_IDS: Record<FieldName, string> = {
   lastName: "employee-last-name",
   email: "employee-email",
   role: "employee-role",
+  password: "employee-password",
   accessRole: "employee-access-role",
+  level: "employee-level",
   experience: "employee-experience",
+  teamLeadId: "employee-team-lead",
 };
 
 const ACCESS_HINTS: Record<UserRole, string> = {
@@ -46,6 +72,17 @@ const ACCESS_HINTS: Record<UserRole, string> = {
 
 // Shared by Add employee and Edit profile. People editing their own profile
 // see level, team lead and email but can't change them.
+// Keep an existing value selectable even when the backend no longer lists it,
+// so editing someone doesn't silently blank or change their choice.
+function withCurrent<T extends string | number>(
+  options: { value: T; label: string }[],
+  current: { value: T; label: string } | undefined,
+) {
+  return current && !options.some((option) => option.value === current.value)
+    ? [...options, current]
+    : options;
+}
+
 export function EmployeeForm({
   employee,
   access,
@@ -53,6 +90,11 @@ export function EmployeeForm({
   note,
   cancelHref,
   numbered = false,
+  withPassword = false,
+  teamLeads,
+  accessRoles,
+  levels,
+  jobPositions,
   onSubmit,
 }: {
   employee?: Employee;
@@ -62,38 +104,120 @@ export function EmployeeForm({
   cancelHref: string;
   /** Number the sections, for the create flow. */
   numbered?: boolean;
-  onSubmit: (input: EmployeeInput) => void;
+  /**
+   * Team lead choices from the backend. Null means they failed to load;
+   * leave it out to pick from people in the directory.
+   */
+  teamLeads?: TeamLeadOption[] | null;
+  /**
+   * Access role choices from the backend. Null or left out
+   * falls back to the app's built-in roles.
+   */
+  accessRoles?: AccessRoleOption[] | null;
+  /**
+   * Level choices from the backend. Null or left out falls
+   * back to the app's built-in levels.
+   */
+  levels?: LevelOption[] | null;
+  /**
+   * Job position choices from the backend. Null or left out falls back to
+   * the titles people in the directory already have.
+   */
+  jobPositions?: JobPositionOption[] | null;
+  /** Ask for a temporary password (Add employee: the backend needs one). */
+  withPassword?: boolean;
+  /**
+   * Save the form. Resolve with a SubmitError to keep the form open and show
+   * why; anything else counts as saved.
+   */
+  onSubmit: (
+    input: EmployeeInput,
+    password: string,
+  ) => void | Promise<SubmitError | null | void>;
 }) {
   const { employees, employeeById } = useEmployees();
-  // Team leads this person could report to (never themselves).
-  const leads = employees.filter(
-    (person) => person.accessRole === "Lead" && person.id !== employee?.id,
+  const levelOptions = withCurrent(
+    levels && levels.length
+      ? levels.map(({ value, label }) => ({ value, label }))
+      : EMPLOYEE_LEVELS.map((level) => ({ value: level, label: level })),
+    employee && { value: employee.level, label: employee.level },
   );
+  const accessRoleOptions = withCurrent(
+    accessRoles && accessRoles.length
+      ? accessRoles.map(({ value, label }) => ({ value, label }))
+      : USER_ROLES.map((role) => ({
+          value: role,
+          label: USER_ROLE_LABELS[role],
+        })),
+    employee && {
+      value: employee.accessRole,
+      label: USER_ROLE_LABELS[employee.accessRole],
+    },
+  );
+  const accessRoleLabel = (role: UserRole) =>
+    accessRoleOptions.find((option) => option.value === role)?.label ??
+    USER_ROLE_LABELS[role];
+  // Team leads this person could report to (never themselves).
+  const currentLead =
+    employee?.accessRole === "Employee" && employee.teamLeadId !== null
+      ? employeeById(employee.teamLeadId)
+      : undefined;
+  const leads: TeamLeadOption[] =
+    teamLeads === undefined
+      ? employees.filter(
+          (person) =>
+            person.accessRole === "Lead" && person.id !== employee?.id,
+        )
+      : teamLeads === null
+        ? []
+        : withCurrent(
+            teamLeads
+              .filter((lead) => lead.id !== employee?.id)
+              .map((lead) => ({ value: lead.id, label: lead.name })),
+            currentLead && { value: currentLead.id, label: currentLead.name },
+          ).map(({ value, label }) => ({ id: value, name: label }));
+  const leadsFailed = teamLeads === null;
   const initial: Values = {
     firstName: employee?.firstName ?? "",
     lastName: employee?.lastName ?? "",
     email: employee?.email ?? "",
     role: employee?.role ?? "",
-    level: employee?.level ?? "Mid-level",
+    level: employee?.level ?? "",
     accessRole: employee?.accessRole ?? "Employee",
     experience: String(employee?.experience ?? 0),
-    // Someone who isn't on a team yet starts with the first team lead.
-    teamLeadId:
-      employee?.accessRole === "Employee"
+    // New people pick a team lead; someone who isn't on a team yet starts
+    // with the first one.
+    teamLeadId: !employee
+      ? null
+      : employee.accessRole === "Employee"
         ? employee.teamLeadId
         : (leads[0]?.id ?? null),
     goal: employee?.goal ?? "",
   };
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<Errors>({});
+  const [password, setPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const full = access === "full";
   const dirty = (Object.keys(initial) as (keyof Values)[]).some(
     (key) => String(values[key]).trim() !== String(initial[key]).trim(),
   );
-  const roleChoices = [...new Set(employees.map((person) => person.role))];
+  const positionOptions = withCurrent(
+    jobPositions && jobPositions.length
+      ? jobPositions.map(({ name }) => ({ value: name, label: name }))
+      : [...new Set(employees.map((person) => person.role))].map((role) => ({
+          value: role,
+          label: role,
+        })),
+    employee && { value: employee.role, label: employee.role },
+  );
   const lead =
-    values.teamLeadId === null ? undefined : employeeById(values.teamLeadId);
+    values.teamLeadId === null
+      ? undefined
+      : (leads.find((person) => person.id === values.teamLeadId) ??
+        employeeById(values.teamLeadId));
   // People who would lose their team lead if this lead changed role.
   const reports = employee
     ? employees.filter(
@@ -124,7 +248,24 @@ export function EmployeeForm({
         next.email = `Use a @${COMPANY_EMAIL_DOMAIN} email.`;
       else if (owner) next.email = `${owner.name} already uses this email.`;
     }
-    if (!values.role.trim()) next.role = "Enter a job title.";
+    if (!values.role.trim()) next.role = "Choose a job position.";
+    if (full && !values.level) next.level = "Choose a level.";
+    if (full && values.accessRole === "Employee") {
+      if (!leads.length)
+        next.teamLeadId = leadsFailed
+          ? "Couldn’t load team leads. Reload the page to try again."
+          : "No team lead yet. Give someone the Team lead role first.";
+      else if (
+        values.teamLeadId === null ||
+        !leads.some((person) => person.id === values.teamLeadId)
+      )
+        next.teamLeadId = "Choose a team lead.";
+    }
+    if (withPassword && password.length < MIN_PASSWORD_LENGTH) {
+      next.password = password
+        ? `Use at least ${MIN_PASSWORD_LENGTH} characters.`
+        : "Set a temporary password.";
+    }
     if (
       employee?.accessRole === "Lead" &&
       values.accessRole !== "Lead" &&
@@ -144,33 +285,63 @@ export function EmployeeForm({
     return next;
   }
 
-  function submit(event: FormEvent) {
+  // Check a field once someone leaves it, so mistakes show up right away.
+  // Moving into the field's own dropdown list doesn't count as leaving.
+  function checkOnBlur(field: FieldName) {
+    return (event: FocusEvent<HTMLElement>) => {
+      if (event.currentTarget.contains(event.relatedTarget as Node | null))
+        return;
+      const message = validate()[field];
+      setErrors((current) => ({ ...current, [field]: message }));
+    };
+  }
+
+  // A Select's id sits on its wrapper; focus the trigger inside it.
+  function focusField(field: FieldName) {
+    const target = document.getElementById(FIELD_IDS[field]);
+    (target?.matches("input, textarea")
+      ? target
+      : target?.querySelector<HTMLElement>("button")
+    )?.focus();
+  }
+
+  async function submit(event: FormEvent) {
     event.preventDefault();
+    if (saving) return;
+    setFormError(null);
     const found = validate();
     setErrors(found);
     const first = (Object.keys(FIELD_IDS) as FieldName[]).find(
       (field) => found[field],
     );
     if (first) {
-      // A Select's id sits on its wrapper; focus the trigger inside it.
-      const target = document.getElementById(FIELD_IDS[first]);
-      (target?.matches("input, textarea")
-        ? target
-        : target?.querySelector<HTMLElement>("button")
-      )?.focus();
+      focusField(first);
       return;
     }
-    onSubmit({
-      firstName: values.firstName.trim(),
-      lastName: values.lastName.trim(),
-      email: values.email.trim().toLowerCase(),
-      role: values.role.trim(),
-      level: values.level,
-      accessRole: values.accessRole,
-      experience: Number(values.experience),
-      teamLeadId: values.teamLeadId ?? leads[0]?.id ?? null,
-      goal: values.goal.trim(),
-    });
+    setSaving(true);
+    const failed = await onSubmit(
+      {
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        email: values.email.trim().toLowerCase(),
+        role: values.role.trim(),
+        // validate() made sure a level was chosen.
+        level: values.level as EmployeeLevel,
+        accessRole: values.accessRole,
+        experience: Number(values.experience),
+        teamLeadId: values.teamLeadId,
+        goal: values.goal.trim(),
+      },
+      password,
+    );
+    setSaving(false);
+    if (!failed) return;
+    if (failed.field) {
+      setErrors({ [failed.field]: failed.message });
+      focusField(failed.field);
+    } else {
+      setFormError(failed.message);
+    }
   }
 
   // Someone moving back to Employee needs a team lead other than themselves.
@@ -178,7 +349,8 @@ export function EmployeeForm({
     set("accessRole", accessRole);
     const ownTeam =
       values.teamLeadId === null || values.teamLeadId === employee?.id;
-    if (accessRole === "Employee" && ownTeam) {
+    // A new person keeps the team lead field empty until someone picks one.
+    if (employee && accessRole === "Employee" && ownTeam) {
       set("teamLeadId", leads[0]?.id ?? null);
     }
   }
@@ -192,6 +364,7 @@ export function EmployeeForm({
   }
 
   const errorProps = (field: FieldName) => ({
+    "aria-required": true,
     "aria-invalid": Boolean(errors[field]),
     "aria-describedby": errors[field] ? `${FIELD_IDS[field]}-error` : undefined,
   });
@@ -211,8 +384,11 @@ export function EmployeeForm({
           description="How they show up in talent search and on project teams."
         >
           <div className="field-grid">
-            <div className="field">
-              <label htmlFor={FIELD_IDS.firstName}>First name</label>
+            <div className="field" onBlur={checkOnBlur("firstName")}>
+              <label htmlFor={FIELD_IDS.firstName}>
+                First name
+                <Required />
+              </label>
               <input
                 id={FIELD_IDS.firstName}
                 value={values.firstName}
@@ -223,8 +399,11 @@ export function EmployeeForm({
               />
               {errorText("firstName")}
             </div>
-            <div className="field">
-              <label htmlFor={FIELD_IDS.lastName}>Last name</label>
+            <div className="field" onBlur={checkOnBlur("lastName")}>
+              <label htmlFor={FIELD_IDS.lastName}>
+                Last name
+                <Required />
+              </label>
               <input
                 id={FIELD_IDS.lastName}
                 value={values.lastName}
@@ -236,8 +415,11 @@ export function EmployeeForm({
               {errorText("lastName")}
             </div>
             {full ? (
-              <div className="field">
-                <label htmlFor={FIELD_IDS.email}>Work email</label>
+              <div className="field" onBlur={checkOnBlur("email")}>
+                <label htmlFor={FIELD_IDS.email}>
+                  Work email
+                  <Required />
+                </label>
                 <input
                   id={FIELD_IDS.email}
                   type="email"
@@ -253,23 +435,54 @@ export function EmployeeForm({
             ) : (
               <ReadOnlyField label="Work email" value={values.email} />
             )}
-            <div className="field">
-              <label htmlFor={FIELD_IDS.role}>Job title</label>
-              <input
+            <div className="field" onBlur={checkOnBlur("role")}>
+              <label htmlFor={FIELD_IDS.role}>
+                Job position
+                <Required />
+              </label>
+              <Combobox
                 id={FIELD_IDS.role}
-                list="employee-role-choices"
                 value={values.role}
-                onChange={(event) => set("role", event.target.value)}
-                placeholder="e.g. Frontend Engineer"
-                {...errorProps("role")}
+                onChange={(role) => set("role", role)}
+                options={positionOptions}
+                placeholder="Type to search, e.g. Backend"
+                emptyText="No matching position"
+                invalid={Boolean(errors.role)}
+                describedBy={errorProps("role")["aria-describedby"]}
               />
-              <datalist id="employee-role-choices">
-                {roleChoices.map((role) => (
-                  <option key={role} value={role} />
-                ))}
-              </datalist>
               {errorText("role")}
             </div>
+            {withPassword && (
+              <div className="field" onBlur={checkOnBlur("password")}>
+                <label htmlFor={FIELD_IDS.password}>
+                  Temporary password
+                  <Required />
+                </label>
+                <input
+                  id={FIELD_IDS.password}
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    if (errors.password)
+                      setErrors((current) => ({
+                        ...current,
+                        password: undefined,
+                      }));
+                  }}
+                  {...errorProps("password")}
+                />
+                {errors.password ? (
+                  errorText("password")
+                ) : (
+                  <p className="field-hint">
+                    At least {MIN_PASSWORD_LENGTH} characters. Share it with
+                    them so they can sign in.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         </FormSection>
 
@@ -281,15 +494,17 @@ export function EmployeeForm({
           <div className="field-grid">
             {full ? (
               <div className="field" id={FIELD_IDS.accessRole}>
-                <span id="employee-access-label">Access role</span>
+                <span id="employee-access-label">
+                  Access role
+                  <Required />
+                </span>
                 <Select
                   labelledBy="employee-access-label"
                   value={values.accessRole}
                   onChange={changeAccessRole}
-                  options={USER_ROLES.map((role) => ({
-                    value: role,
-                    label: USER_ROLE_LABELS[role],
-                  }))}
+                  options={accessRoleOptions}
+                  invalid={Boolean(errors.accessRole)}
+                  describedBy={errorProps("accessRole")["aria-describedby"]}
                 />
                 {errors.accessRole ? (
                   errorText("accessRole")
@@ -302,27 +517,38 @@ export function EmployeeForm({
             ) : (
               <ReadOnlyField
                 label="Access role"
-                value={USER_ROLE_LABELS[values.accessRole]}
+                value={accessRoleLabel(values.accessRole)}
               />
             )}
             {full ? (
-              <div className="field">
-                <span id="employee-level-label">Level</span>
-                <Select
+              <div
+                className="field"
+                id={FIELD_IDS.level}
+                onBlur={checkOnBlur("level")}
+              >
+                <span id="employee-level-label">
+                  Level
+                  <Required />
+                </span>
+                <Select<EmployeeLevel | "">
                   labelledBy="employee-level-label"
                   value={values.level}
                   onChange={(level) => set("level", level)}
-                  options={EMPLOYEE_LEVELS.map((level) => ({
-                    value: level,
-                    label: level,
-                  }))}
+                  options={levelOptions}
+                  placeholder="Choose a level"
+                  invalid={Boolean(errors.level)}
+                  describedBy={errorProps("level")["aria-describedby"]}
                 />
+                {errorText("level")}
               </div>
             ) : (
               <ReadOnlyField label="Level" value={values.level} />
             )}
-            <div className="field">
-              <label htmlFor={FIELD_IDS.experience}>Years of experience</label>
+            <div className="field" onBlur={checkOnBlur("experience")}>
+              <label htmlFor={FIELD_IDS.experience}>
+                Years of experience
+                <Required />
+              </label>
               <div
                 className={`number-input ${errors.experience ? "invalid" : ""}`}
               >
@@ -363,24 +589,40 @@ export function EmployeeForm({
                 </p>
               </div>
             ) : full && !leads.length ? (
-              <div className="field">
-                <span>Team lead</span>
-                <p className="field-static">
-                  No team lead yet. Give someone the Team lead role first.
+              <div className="field" id={FIELD_IDS.teamLeadId}>
+                <span>
+                  Team lead
+                  <Required />
+                </span>
+                <p className="field-static" role="alert">
+                  {leadsFailed
+                    ? "Couldn’t load team leads. Reload the page to try again."
+                    : "No team lead yet. Give someone the Team lead role first."}
                 </p>
               </div>
             ) : full ? (
-              <div className="field">
-                <span id="employee-lead-label">Team lead</span>
-                <Select
+              <div
+                className="field"
+                id={FIELD_IDS.teamLeadId}
+                onBlur={checkOnBlur("teamLeadId")}
+              >
+                <span id="employee-lead-label">
+                  Team lead
+                  <Required />
+                </span>
+                <Select<number>
                   labelledBy="employee-lead-label"
-                  value={values.teamLeadId ?? leads[0]?.id ?? 0}
+                  value={values.teamLeadId ?? 0}
                   onChange={(id) => set("teamLeadId", id)}
                   options={leads.map((person) => ({
                     value: person.id,
                     label: person.name,
                   }))}
+                  placeholder="Choose a team lead"
+                  invalid={Boolean(errors.teamLeadId)}
+                  describedBy={errorProps("teamLeadId")["aria-describedby"]}
                 />
+                {errorText("teamLeadId")}
               </div>
             ) : (
               <ReadOnlyField
@@ -389,7 +631,10 @@ export function EmployeeForm({
               />
             )}
             <div className="field wide">
-              <label htmlFor="employee-goal">Development goal</label>
+              <label htmlFor="employee-goal">
+                Description
+                <span className="optional-mark">(optional)</span>
+              </label>
               <textarea
                 id="employee-goal"
                 rows={3}
@@ -414,12 +659,12 @@ export function EmployeeForm({
             <strong>
               {fullName(values.firstName, values.lastName) || "New employee"}
             </strong>
-            <span>{values.role.trim() || "Job title"}</span>
+            <span>{values.role.trim() || "Job position"}</span>
           </div>
           <dl className="employee-preview-facts">
             <div>
               <dt>Level</dt>
-              <dd>{values.level}</dd>
+              <dd>{values.level || "Not set"}</dd>
             </div>
             <div>
               <dt>Experience</dt>
@@ -430,7 +675,7 @@ export function EmployeeForm({
             </div>
             <div>
               <dt>Access</dt>
-              <dd>{USER_ROLE_LABELS[values.accessRole]}</dd>
+              <dd>{accessRoleLabel(values.accessRole)}</dd>
             </div>
             <div>
               <dt>Team lead</dt>
@@ -439,16 +684,22 @@ export function EmployeeForm({
                   ? "Self"
                   : values.accessRole === "Manager"
                     ? "None"
-                    : (lead?.name ?? "None")}
+                    : (lead?.name ?? "Not set")}
               </dd>
             </div>
           </dl>
+          {formError && (
+            <p className="field-error" role="alert">
+              {formError}
+            </p>
+          )}
           <button
             className="button primary full"
             type="submit"
-            disabled={Boolean(employee) && !dirty}
+            disabled={saving || (Boolean(employee) && !dirty)}
+            aria-busy={saving}
           >
-            {submitLabel}
+            {saving ? "Saving…" : submitLabel}
           </button>
           {confirmDiscard ? (
             <div className="discard-confirm" role="alert">
@@ -528,5 +779,15 @@ function ReadOnlyField({
         <small>Set by your manager</small>
       </p>
     </div>
+  );
+}
+
+// Marks a field that must be filled in. Screen readers get aria-required on
+// the input instead, so the star itself is hidden from them.
+function Required() {
+  return (
+    <span className="required-mark" aria-hidden="true">
+      *
+    </span>
   );
 }

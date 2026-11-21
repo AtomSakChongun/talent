@@ -82,7 +82,6 @@ export function ProfilePanel({
           <div className="goal-box">
             <span>
               <Icon name="target" size={17} />
-              Development goal
             </span>
             <p>{employee.goal}</p>
           </div>

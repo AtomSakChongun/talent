@@ -18,6 +18,9 @@ export function Select<T extends string | number>({
   labelledBy,
   className = "",
   disabled = false,
+  placeholder,
+  invalid = false,
+  describedBy,
 }: {
   value: T;
   options: SelectOption<T>[];
@@ -28,6 +31,11 @@ export function Select<T extends string | number>({
   labelledBy?: string;
   className?: string;
   disabled?: boolean;
+  /** Shown while nothing is chosen. Without it, the first option shows. */
+  placeholder?: string;
+  invalid?: boolean;
+  /** Id of an error or hint shown with the field. */
+  describedBy?: string;
 }) {
   const id = useId();
   const buttonId = `${id}-button`;
@@ -41,11 +49,12 @@ export function Select<T extends string | number>({
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const selectedIndex = Math.max(
-    0,
-    options.findIndex((option) => option.value === value),
-  );
-  const selected = options[selectedIndex];
+  const foundIndex = options.findIndex((option) => option.value === value);
+  const selectedIndex = Math.max(0, foundIndex);
+  const selected =
+    foundIndex < 0 && placeholder !== undefined
+      ? undefined
+      : options[selectedIndex];
 
   useEffect(() => {
     if (!open) return;
@@ -127,7 +136,10 @@ export function Select<T extends string | number>({
   }
 
   return (
-    <div className={`select ${className}`} ref={rootRef}>
+    <div
+      className={`select ${invalid ? "invalid" : ""} ${className}`}
+      ref={rootRef}
+    >
       {!labelledBy && label && (
         <span id={hiddenLabelId} className="sr-only">
           {label}
@@ -142,11 +154,14 @@ export function Select<T extends string | number>({
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-labelledby={`${nameId} ${buttonId}`}
+        aria-describedby={describedBy}
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onButtonKeyDown}
       >
-        <span className="select-value">{selected?.label}</span>
+        <span className={`select-value ${selected ? "" : "placeholder"}`}>
+          {selected?.label ?? placeholder}
+        </span>
         <Icon name="chevron" size={14} />
       </button>
       {open && (
@@ -161,7 +176,7 @@ export function Select<T extends string | number>({
           onKeyDown={onListKeyDown}
         >
           {options.map((option, index) => {
-            const isSelected = index === selectedIndex;
+            const isSelected = option === selected;
             return (
               <li
                 key={String(option.value)}

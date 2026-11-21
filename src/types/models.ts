@@ -23,9 +23,7 @@ export type Employee = {
   id: number;
   firstName: string;
   lastName: string;
-  /** "First Last", derived from firstName and lastName; never edited directly. */
   name: string;
-  /** Company email; sign-in accounts use the same address. */
   email: string;
   initials: string;
   role: string;
@@ -34,12 +32,7 @@ export type Employee = {
   skills: string[];
   goal: string;
   color: AvatarColor;
-  /** What they can see and do in TalentMatch (docs/REQUIREMENTS.md §2). */
   accessRole: UserRole;
-  /**
-   * The team lead this person reports to. A team lead points at themselves;
-   * managers sit above teams and have none.
-   */
   teamLeadId: number | null;
 };
 

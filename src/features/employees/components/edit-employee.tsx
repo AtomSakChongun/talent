@@ -4,6 +4,12 @@ import { useRouter } from "next/navigation";
 import { BackLink } from "@/components/ui/back-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { useEmployees } from "@/stores/employees-store";
+import type {
+  AccessRoleOption,
+  JobPositionOption,
+  LevelOption,
+  TeamLeadOption,
+} from "../types";
 import type { ProfileAccess } from "../utils/profile-access";
 import { EmployeeForm } from "./employee-form";
 import { EmployeeNotFound } from "./employee-not-found";
@@ -12,10 +18,20 @@ export function EditEmployee({
   employeeId,
   access,
   profileHref,
+  teamLeads,
+  accessRoles,
+  levels,
+  jobPositions,
 }: {
   employeeId: number;
   access: ProfileAccess;
   profileHref: string;
+  /** Dropdown choices from the backend; only loaded for full access. */
+  teamLeads?: TeamLeadOption[] | null;
+  accessRoles?: AccessRoleOption[] | null;
+  levels?: LevelOption[] | null;
+  /** Loaded for everyone: people can change their own job position. */
+  jobPositions?: JobPositionOption[] | null;
 }) {
   const router = useRouter();
   const { employeeById, updateEmployee, setNotice } = useEmployees();
@@ -37,6 +53,10 @@ export function EditEmployee({
       <EmployeeForm
         employee={employee}
         access={access}
+        teamLeads={teamLeads}
+        accessRoles={accessRoles}
+        levels={levels}
+        jobPositions={jobPositions}
         submitLabel="Save changes"
         note="Skills are edited on their own page."
         cancelHref={profileHref}

@@ -6,9 +6,30 @@ import { BackLink } from "@/components/ui/back-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { paths } from "@/config/paths";
 import { useEmployees } from "@/stores/employees-store";
+import { createUserAction } from "../actions/create-user";
+import type {
+  AccessRoleOption,
+  JobPositionOption,
+  LevelOption,
+  TeamLeadOption,
+} from "../types";
 import { EmployeeForm } from "./employee-form";
 
-export function AddEmployee() {
+export function AddEmployee({
+  teamLeads,
+  accessRoles,
+  levels,
+  jobPositions,
+}: {
+  /** From the backend; null when it couldn't be loaded. */
+  teamLeads: TeamLeadOption[] | null;
+  /** From the backend; null when it couldn't be loaded. */
+  accessRoles: AccessRoleOption[] | null;
+  /** From the backend; null when it couldn't be loaded. */
+  levels: LevelOption[] | null;
+  /** From the backend; null when it couldn't be loaded. */
+  jobPositions: JobPositionOption[] | null;
+}) {
   const router = useRouter();
   const { createEmployee, setNotice } = useEmployees();
   // Next keeps this page mounted after navigating away, so start a fresh
@@ -25,11 +46,19 @@ export function AddEmployee() {
       <EmployeeForm
         key={formKey}
         access="full"
+        teamLeads={teamLeads}
+        accessRoles={accessRoles}
+        levels={levels}
+        jobPositions={jobPositions}
         numbered
+        withPassword
         submitLabel="Create profile"
         note="Next you’ll add their skills."
         cancelHref={paths.talent}
-        onSubmit={(input) => {
+        onSubmit={async (input, password) => {
+          const result = await createUserAction(input, password);
+          if (!result.ok) return result;
+          // The rest of the app still reads people from the in-memory store.
           const employee = createEmployee(input);
           setFormKey((key) => key + 1);
           setNotice({

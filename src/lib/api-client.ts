@@ -12,10 +12,32 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** The backend's own explanation, when it sent one. */
+    public detail?: string,
   ) {
     super(message);
     this.name = "ApiError";
   }
+}
+
+// Pull a readable reason out of an error body: { detail: "..." },
+// FastAPI-style { detail: [{ msg }] }, or { message: "..." }.
+async function readDetail(response: Response): Promise<string | undefined> {
+  try {
+    const body = (await response.json()) as {
+      detail?: unknown;
+      message?: unknown;
+    };
+    if (typeof body.detail === "string") return body.detail;
+    if (Array.isArray(body.detail)) {
+      const first = body.detail[0] as { msg?: unknown } | undefined;
+      if (typeof first?.msg === "string") return first.msg;
+    }
+    if (typeof body.message === "string") return body.message;
+  } catch {
+    // Not JSON; the status alone will have to do.
+  }
+  return undefined;
 }
 
 type ApiRequestInit = Omit<RequestInit, "body"> & {
@@ -30,7 +52,8 @@ export async function apiFetch<T>(
 ): Promise<T> {
   const requestHeaders = new Headers(headers);
   requestHeaders.set("Accept", "application/json");
-  if (body !== undefined) requestHeaders.set("Content-Type", "application/json");
+  if (body !== undefined)
+    requestHeaders.set("Content-Type", "application/json");
 
   if (auth) {
     const token = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
@@ -45,7 +68,11 @@ export async function apiFetch<T>(
   });
 
   if (!response.ok) {
-    throw new ApiError(response.status, `${init.method ?? "GET"} ${path} failed`);
+    throw new ApiError(
+      response.status,
+      `${init.method ?? "GET"} ${path} failed`,
+      await readDetail(response),
+    );
   }
   return (await response.json()) as T;
 }
