@@ -32,11 +32,19 @@ export async function login(
   if (!password) errors.password = "Enter your password.";
   if (errors.email || errors.password) return { email, errors };
 
-  const user = await authenticate(email, password);
-  if (!user) {
+  let result: Awaited<ReturnType<typeof authenticate>>;
+  try {
+    result = await authenticate(email, password);
+  } catch {
+    return {
+      email,
+      errors: { form: "Can’t reach the sign-in service. Try again shortly." },
+    };
+  }
+  if (!result) {
     return { email, errors: { form: "Email or password is incorrect." } };
   }
 
-  await createSession(user);
-  redirect(safeNext(formData.get("next")) ?? homeFor(user.role));
+  await createSession(result.user, result);
+  redirect(safeNext(formData.get("next")) ?? homeFor(result.user.role));
 }

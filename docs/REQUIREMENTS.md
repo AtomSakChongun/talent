@@ -182,7 +182,7 @@
 | Skill: แก้ระดับ/เพิ่ม/ลบ/verify แล้วบันทึกจริง   | ✅ ทำแล้ว (`skills-store`, ใน memory) — Lead/Manager verify ได้, Employee แก้ของตัวเองได้ |
 | เพิ่ม / แก้ไข profile พนักงาน                | ✅ ทำแล้ว (`employees-store`, ใน memory) — สิทธิ์ตรวจฝั่ง server จาก session; ปิดใช้งานพนักงานยังไม่ทำ |
 | แยกเมนู/สิทธิ์ Manager กับ Team Lead           | ❌ ยังไม่ทำ (ตอนนี้เห็นเมนูเหมือนกัน, สลับ role ด้วย dropdown)        |
-| Login / Authentication                   | ✅ Mock: email @sirisoft.co.th + รหัสผ่าน, session cookie (httpOnly, เซ็น HMAC), `src/proxy.ts` กันทุกหน้า, Log out — ยังไม่มี identity provider จริง |
+| Login / Authentication                   | ✅ เรียก API จริง `POST {API_BASE_URL}/users/login` (`features/auth/api/authenticate.ts`) → เก็บ access token ใน cookie httpOnly `tm_access_token` + session cookie ที่เซ็น HMAC (หมดอายุตาม `expires_in`), `src/proxy.ts` กันทุกหน้า, Log out ลบทั้งสอง cookie — role map จาก `role_id` ที่ `ROLE_BY_ID` (`src/config/auth.ts`) |
 | Backend + Database                       | ❌ ยังไม่ทำ (ใช้ `src/lib/mock-db.ts`)                           |
 | Current projects หลัง Accept               | ✅ ทำแล้ว คำนวณจาก assignment ที่ Accepted (`activeProjectsOf`)    |
 | Project status เปลี่ยนเป็น Staffed อัตโนมัติ   | ✅ ทำแล้ว เมื่อ Accepted ครบ teamSize                             |

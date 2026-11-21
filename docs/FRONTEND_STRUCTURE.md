@@ -147,7 +147,7 @@ export async function getEmployee(id: number): Promise<Employee | undefined> {
 
 > **ตอนนี้ยังไม่มี backend** ข้อมูลทั้งหมดมาจาก `src/lib/mock-db.ts` และ component/page
 > **ห้าม import `mock-db` ตรงๆ** ต้องผ่านฟังก์ชันใน `features/*/api/` เท่านั้น
-> เมื่อมี backend จริงให้แก้แค่ไฟล์ใน `api/` (เช่นสร้าง `src/lib/api-client.ts` แล้วเรียกจากตรงนั้น)
+> เมื่อมี backend จริงให้แก้แค่ไฟล์ใน `api/` แล้วเรียกผ่าน `apiFetch` ใน `src/lib/api-client.ts` (base URL จาก env `API_BASE_URL`, ค่าเริ่มต้น `http://localhost:8000`, แนบ `Authorization: Bearer` จาก cookie ให้อัตโนมัติ) — ตอนนี้ login ใช้ API จริงแล้ว
 > ยังไม่ได้ติดตั้งไลบรารี data fetching (เช่น TanStack Query) ถ้าจะเพิ่ม ให้ตกลงกันก่อนแล้วอัปเดตไฟล์นี้
 
 ### Types ของ entity หลัก

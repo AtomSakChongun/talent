@@ -13,7 +13,6 @@ export function Brand({ priority = false }: { priority?: boolean }) {
         priority={priority}
         sizes="176px"
       />
-      <span className="brand-product">TalentMatch</span>
     </div>
   );
 }
