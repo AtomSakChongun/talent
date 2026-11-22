@@ -36,17 +36,23 @@ export function AddSkillForm({
   }
 
   return (
-    <form className="card add-skill-card" onSubmit={submit}>
+    <form
+      className="add-skill-panel"
+      onSubmit={submit}
+      aria-labelledby="add-skill-heading"
+    >
       <div className="add-skill-title">
         <div>
-          <h2>Add a new skill</h2>
-          <p>Choose a capability to include in this profile.</p>
+          <h3 id="add-skill-heading">Add a skill</h3>
+          <p>
+            It’s saved to the profile straight away, at the lowest proficiency.
+          </p>
         </div>
         <button
           type="button"
           className="panel-close"
           onClick={onClose}
-          aria-label="Close"
+          aria-label="Close add skill"
         >
           <Icon name="close" />
         </button>
@@ -79,7 +85,7 @@ export function AddSkillForm({
           />
         </div>
         <button
-          className="button primary"
+          className="button ink"
           type="submit"
           disabled={saving}
           aria-busy={saving}

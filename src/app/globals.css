@@ -2351,72 +2351,40 @@ kbd {
   color: var(--muted);
   font-size: var(--text-caption);
 }
-.skills-overview-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
-  margin-bottom: 17px;
-}
-.skills-overview-card {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 17px;
-}
-.skills-overview-card small,
-.skills-overview-card strong,
-.skills-overview-card p {
-  display: block;
-}
-.skills-overview-card small {
-  color: var(--muted);
-  font-size: var(--text-caption);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-.skills-overview-card strong {
-  font-size: 21px;
-  margin: 2px 0;
-}
-.skills-overview-card p {
-  color: var(--muted);
-  font-size: var(--text-caption);
-  margin: 0;
-}
-.manage-skills-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 265px;
-  gap: 17px;
-  align-items: start;
-}
-.skills-toolbar {
-  margin-bottom: 11px;
-}
-.skills-toolbar .search-box {
-  flex: 1;
-  width: auto;
-}
-.skills-toolbar .button {
-  margin-left: auto;
-}
-.add-skill-card {
+/* Add a skill: opens between the toolbar and the list */
+.add-skill-panel {
+  margin-bottom: 12px;
   padding: 18px;
-  margin-bottom: 11px;
-  border-color: var(--green-line);
+  border-radius: 12px;
+  background: var(--white);
+  border: 1px solid var(--green-line);
 }
 .add-skill-title {
   display: flex;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 14px;
 }
-.add-skill-title h2 {
+.add-skill-title h3 {
   font-size: var(--text-body);
   margin: 0;
 }
 .add-skill-title p {
   color: var(--muted);
-  font-size: var(--text-caption);
+  font-size: var(--text-small);
   margin: 3px 0 0;
+}
+.add-skill-title .panel-close {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  margin: -6px -6px 0 0;
+}
+.add-skill-title .panel-close:hover {
+  background: var(--track);
+  color: var(--ink);
 }
 .add-skill-fields {
   display: grid;
@@ -2427,42 +2395,12 @@ kbd {
 .add-skill-error {
   margin-top: 8px;
 }
-.skill-management-list {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
+.button.ink {
+  background: var(--ink);
+  color: var(--white);
 }
-.managed-skill-card {
-  display: grid;
-  grid-template-columns: auto minmax(150px, 1fr) 125px auto;
-  align-items: center;
-  gap: 15px;
-  padding: 15px 17px;
-}
-.managed-skill-icon {
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  color: var(--green);
-  background: var(--green-pale);
-  font-size: var(--text-small);
-  font-weight: 700;
-}
-.managed-skill-info > div:first-child {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.managed-skill-info h2 {
-  font-size: var(--text-body);
-  margin: 0;
-}
-.managed-skill-info p {
-  color: var(--muted);
-  font-size: var(--text-caption);
-  margin: 3px 0 7px;
+.button.ink:hover {
+  background: var(--ink-2);
 }
 .verified-label {
   display: inline-flex;
@@ -2474,18 +2412,6 @@ kbd {
   padding: 2px 5px;
   font-size: var(--text-micro);
   font-weight: 700;
-}
-
-.level-select {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.level-select > span {
-  color: var(--muted);
-  font-size: var(--text-micro);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
 }
 .skill-guidance {
   padding: 21px;
@@ -2524,15 +2450,17 @@ kbd {
   font-size: var(--text-caption);
   margin-top: 2px;
 }
-.recommended-skill button {
-  width: 27px;
-  height: 27px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--green-line);
-  border-radius: 7px;
-  color: var(--green);
-  background: var(--green-pale);
+.recommended-skill {
+  gap: 12px;
+}
+.recommended-skill .button {
+  min-height: 32px;
+  padding: 0 10px;
+  gap: 5px;
+  font-size: var(--text-small);
+}
+.recommended-skill .button:disabled {
+  cursor: progress;
 }
 .guidance-note {
   display: flex;
@@ -3015,7 +2943,6 @@ kbd {
   }
 }
 .field .select,
-.level-select .select,
 .role-switcher .select {
   display: block;
   width: 100%;
@@ -3476,25 +3403,41 @@ main:focus-visible {
   font-size: var(--text-micro);
   font-weight: 600;
 }
+/* Verify is a real toggle button: outlined until pressed, blue once verified */
 .verify-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-height: 28px;
-  padding: 3px 9px;
-  border-radius: 6px;
-  border: 1px dashed var(--line-strong);
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
   background: var(--white);
-  color: var(--muted);
-  font-size: var(--text-micro);
-  font-weight: 700;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  font-weight: 600;
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.verify-toggle:hover {
+  border-color: var(--ink);
+}
+.verify-toggle svg {
+  color: var(--subtle);
 }
 .verify-toggle.on {
-  border-style: solid;
   border-color: transparent;
   background: var(--blue-pale);
   color: var(--blue);
+}
+.verify-toggle.on svg {
+  color: currentColor;
+}
+.verify-toggle.on:hover {
+  border-color: var(--blue);
 }
 .save-area {
   display: flex;
@@ -3502,8 +3445,22 @@ main:focus-visible {
   gap: 12px;
 }
 .save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   color: var(--muted);
   font-size: var(--text-small);
+}
+.save-state.unsaved {
+  color: var(--amber);
+  font-weight: 600;
+}
+.save-state.unsaved::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
 }
 /* Form errors */
 .field-error {
@@ -3646,7 +3603,6 @@ main:focus-visible {
   color: var(--amber);
 }
 .assignment-summary-card small,
-.skills-overview-card small,
 .profile-metric small {
   text-transform: none;
   letter-spacing: 0;
@@ -4107,9 +4063,6 @@ main:focus-visible {
   .skill-guidance {
     position: static;
   }
-  .managed-skill-card {
-    grid-template-columns: auto 1fr 120px auto;
-  }
 }
 
 @media (max-width: 800px) {
@@ -4246,19 +4199,6 @@ main:focus-visible {
   }
   .workload-impact {
     margin: 0;
-  }
-  .skills-overview-grid {
-    grid-template-columns: 1fr;
-  }
-  .managed-skill-card {
-    grid-template-columns: auto 1fr auto;
-  }
-  .level-select {
-    grid-column: 2;
-  }
-  .managed-skill-card > .icon-button {
-    grid-column: 3;
-    grid-row: 1;
   }
   .add-skill-fields {
     grid-template-columns: 1fr;
@@ -4420,18 +4360,6 @@ main:focus-visible {
     grid-column: auto;
     grid-row: auto;
   }
-  .skills-toolbar .select {
-    flex: 1;
-  }
-  .skills-toolbar .button {
-    width: 100%;
-  }
-  .managed-skill-card {
-    gap: 10px;
-  }
-  .level-select {
-    width: 100%;
-  }
   .toolbar {
     flex-wrap: wrap;
   }
@@ -4516,5 +4444,250 @@ main:focus-visible {
   }
   .top-divider {
     display: none;
+  }
+}
+
+
+/* Manage skills — card layout: stat cards, toolbar card, one card per skill */
+.skills-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 17px;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.skills-overview-grid > * {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.skills-overview-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 17px;
+}
+.skills-overview-card small,
+.skills-overview-card strong,
+.skills-overview-card p {
+  display: block;
+}
+.skills-overview-card small {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.skills-overview-card strong {
+  font-size: 21px;
+  margin: 2px 0;
+  font-variant-numeric: tabular-nums;
+}
+.skills-overview-card p {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  margin: 0;
+}
+.skills-toolbar {
+  margin-bottom: 11px;
+}
+.skills-toolbar .search-box {
+  flex: 1;
+  width: auto;
+}
+.skills-toolbar .button {
+  margin-left: auto;
+}
+.manage-skills-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 265px;
+  gap: 17px;
+  align-items: start;
+}
+.skills-cards {
+  min-width: 0;
+}
+.skills-panel-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px;
+  color: var(--muted);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+.skills-panel-empty p {
+  margin: 0;
+}
+.skills-panel-count {
+  margin: 11px 0 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.skills-cards .add-skill-panel {
+  margin: 0 0 11px;
+  background: var(--white);
+  border-color: var(--green-line);
+}
+.skills-cards .skills-panel-empty {
+  margin: 0;
+}
+.skill-management-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Skill card: one compact row. Name leads; the level meter, verification
+   and remove sit in fixed columns so they line up from card to card. */
+.managed-skill-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 236px 112px 36px;
+  align-items: center;
+  column-gap: 20px;
+  min-height: 64px;
+  padding: 10px 12px 10px 20px;
+  transition: border-color 0.15s ease;
+}
+.managed-skill-card:hover {
+  border-color: var(--line-strong);
+}
+.managed-skill-info {
+  min-width: 0;
+}
+.managed-skill-info h3 {
+  margin: 0;
+  font-size: var(--text-emphasis);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.managed-skill-info p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.managed-skill-status {
+  display: flex;
+  justify-content: flex-start;
+}
+.managed-skill-remove {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--subtle);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.managed-skill-remove:hover {
+  background: var(--red-pale);
+  color: var(--red);
+}
+
+/* Level meter: each segment is a radio; the hit area is taller than the bar */
+.level-picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.level-picker-track {
+  display: flex;
+  gap: 4px;
+}
+.level-segment {
+  width: 32px;
+  height: 28px;
+  display: grid;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+.level-segment i {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--track);
+  transition: background 0.15s ease;
+}
+.level-segment.filled i {
+  background: var(--green);
+}
+.level-segment:not(.filled):hover i {
+  background: var(--line-strong);
+}
+/* While hovering, the fill shows the level a click would set */
+.level-segment.preview i {
+  background: var(--green-dark);
+}
+.level-segment:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.level-picker-name {
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .managed-skill-card {
+    grid-template-columns: minmax(0, 1fr) 220px 104px 36px;
+    column-gap: 14px;
+  }
+}
+
+@media (max-width: 800px) {
+  .skills-overview-grid {
+    grid-template-columns: 1fr;
+  }
+  /* Name and remove on top; meter and verification underneath */
+  .managed-skill-card {
+    grid-template-columns: minmax(0, 1fr) auto 36px;
+    grid-template-areas:
+      "info info remove"
+      "level status status";
+    row-gap: 8px;
+    padding: 12px 8px 12px 16px;
+  }
+  .managed-skill-info {
+    grid-area: info;
+  }
+  .level-picker {
+    grid-area: level;
+  }
+  .managed-skill-status {
+    grid-area: status;
+    justify-content: flex-end;
+    padding-right: 8px;
+  }
+  .managed-skill-remove {
+    grid-area: remove;
+    align-self: start;
+  }
+}
+
+@media (max-width: 600px) {
+  .skills-toolbar .select {
+    flex: 1;
+  }
+  .skills-toolbar .button {
+    width: 100%;
+  }
+  .level-segment {
+    width: 28px;
   }
 }

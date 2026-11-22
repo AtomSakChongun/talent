@@ -20,9 +20,11 @@ import type { ManagedSkill, ProficiencyOption } from "../types";
 import { addSkillAction } from "../actions/add-skill";
 import { AddSkillForm } from "./add-skill-form";
 import { EmployeeNotFound } from "./employee-not-found";
-import { ManagedSkillCard } from "./managed-skill-card";
 import { DEFAULT_SKILL_CATEGORIES } from "../utils/skill-categories";
 import { SkillRecommendations } from "./skill-recommendations";
+import { ManagedSkillCard } from "./managed-skill-card";
+
+const ALL_CATEGORIES = "All categories";
 
 export function ManageSkills({
   employeeId,
@@ -71,13 +73,14 @@ function SkillsEditor({
 }) {
   const { role } = useRole();
   const { skillsOf, saveSkills } = useSkills();
+  const { setNotice } = useEmployees();
   // Edits are a draft until saved; the store is what every other screen reads.
   const [skills, setSkills] = useState<ManagedSkill[]>(() =>
     skillsOf(employee.id).map((skill, index) => ({ ...skill, id: index + 1 })),
   );
   const canVerify = role !== "Employee";
   const [query, setQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("All categories");
+  const [categoryFilter, setCategoryFilter] = useState(ALL_CATEGORIES);
   const [showAdd, setShowAdd] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
@@ -138,13 +141,22 @@ function SkillsEditor({
 
   const visibleSkills = skills.filter(
     (skill) =>
-      (categoryFilter === "All categories" ||
+      (categoryFilter === ALL_CATEGORIES ||
         skill.category === categoryFilter) &&
       `${skill.name} ${skill.category}`
         .toLowerCase()
-        .includes(query.toLowerCase()),
+        .includes(query.trim().toLowerCase()),
   );
   const categoryCount = new Set(skills.map((skill) => skill.category)).size;
+  const verifiedCount = skills.filter((skill) => skill.verified).length;
+  const filtering = query.trim() !== "" || categoryFilter !== ALL_CATEGORIES;
+
+  // Skills in demand add straight away; a refusal shows as a toast since
+  // there's no form to hold the message.
+  async function addRecommended(name: string, category: string) {
+    const failed = await addSkill(name, category);
+    if (failed) setNotice({ employeeId: employee.id, text: failed });
+  }
 
   return (
     <>
@@ -156,10 +168,13 @@ function SkillsEditor({
       />
       <PageHeader
         title="Manage skills"
-        description={`Update ${employee.name}'s expertise and proficiency levels.`}
+        description={`Update ${employee.name}'s skills and how well they know each one. Smart Matching ranks people by these.`}
         action={
           <div className="save-area">
-            <span className="save-state" role="status">
+            <span
+              className={`save-state ${dirty ? "unsaved" : ""}`}
+              role="status"
+            >
               {dirty ? "Unsaved changes" : justSaved ? "All changes saved" : ""}
             </span>
             <button className="button primary" onClick={save} disabled={!dirty}>
@@ -172,36 +187,35 @@ function SkillsEditor({
 
       <div className="skills-overview-grid">
         <div className="card skills-overview-card">
-          <span className="metric-symbol green">
-            <Icon name="target" />
-          </span>
           <div>
             <small>Total skills</small>
             <strong>{skills.length}</strong>
-            <p>Across {categoryCount} categories</p>
+            <p>
+              Across {categoryCount}{" "}
+              {categoryCount === 1 ? "category" : "categories"}
+            </p>
           </div>
         </div>
         <div className="card skills-overview-card">
-          <span className="metric-symbol blue">
-            <Icon name="check" />
-          </span>
           <div>
             <small>Verified skills</small>
-            <strong>{skills.filter((skill) => skill.verified).length}</strong>
+            <strong>{verifiedCount}</strong>
             <p>Confirmed by a team lead</p>
           </div>
         </div>
       </div>
 
       <div className="manage-skills-layout">
-        <section>
+        <section className="skills-cards" aria-label="Skills">
           <div className="toolbar card skills-toolbar">
             <label className="search-box">
               <Icon name="search" />
               <input
+                type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search skills or categories..."
+                aria-label="Search skills"
               />
             </label>
             <Select
@@ -209,18 +223,20 @@ function SkillsEditor({
               value={categoryFilter}
               onChange={setCategoryFilter}
               options={[
-                "All categories",
+                ALL_CATEGORIES,
                 // Keep categories already on the profile filterable even if
                 // the backend no longer lists them.
                 ...new Set([
                   ...categories,
-                  ...skills.map((skill) => skill.category),
+                  ...skills.map((skill) => skill.category).filter(Boolean),
                 ]),
               ].map((item) => ({ value: item, label: item }))}
             />
             <button
+              type="button"
               className="button secondary"
               onClick={() => setShowAdd(true)}
+              disabled={showAdd}
             >
               <Icon name="plus" />
               Add skill
@@ -235,29 +251,53 @@ function SkillsEditor({
             />
           )}
 
-          {skills.length === 0 && !showAdd && (
-            <p className="section-empty">
-              No skills yet. Use <strong>Add skill</strong>, or pick from the
-              skills open projects need. Smart Matching ranks people by these.
-            </p>
+          {skills.length === 0 ? (
+            <div className="card skills-panel-empty">
+              <p>
+                No skills yet. Use <strong>Add skill</strong>, or add one of
+                the skills open projects need.
+              </p>
+            </div>
+          ) : visibleSkills.length === 0 ? (
+            <div className="card skills-panel-empty">
+              <p>No skills match your search.</p>
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => {
+                  setQuery("");
+                  setCategoryFilter(ALL_CATEGORIES);
+                }}
+              >
+                Clear filters
+              </button>
+            </div>
+          ) : (
+            <>
+              <ul className="skill-management-list">
+                {visibleSkills.map((skill) => (
+                  <ManagedSkillCard
+                    key={skill.id}
+                    skill={skill}
+                    canVerify={canVerify}
+                    levels={levels}
+                    onUpdate={(updates) => updateSkill(skill.id, updates)}
+                    onRemove={() => removeSkill(skill.id)}
+                  />
+                ))}
+              </ul>
+              {filtering && (
+                <p className="skills-panel-count" role="status">
+                  Showing {visibleSkills.length} of {skills.length}
+                </p>
+              )}
+            </>
           )}
-          <div className="skill-management-list">
-            {visibleSkills.map((skill) => (
-              <ManagedSkillCard
-                key={skill.id}
-                skill={skill}
-                canVerify={canVerify}
-                levels={levels}
-                onUpdate={(updates) => updateSkill(skill.id, updates)}
-                onRemove={() => removeSkill(skill.id)}
-              />
-            ))}
-          </div>
         </section>
 
         <SkillRecommendations
           skillNames={skills.map((skill) => skill.name)}
-          onAdd={addSkill}
+          onAdd={addRecommended}
         />
       </div>
     </>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { useProjects } from "@/stores/projects-store";
 
@@ -18,9 +19,11 @@ export function SkillRecommendations({
   onAdd,
 }: {
   skillNames: string[];
-  onAdd: (name: string, category: string) => void;
+  onAdd: (name: string, category: string) => void | Promise<void>;
 }) {
   const { projects } = useProjects();
+  // The skill being added, so a second click can't add it twice.
+  const [adding, setAdding] = useState<string | null>(null);
   const demand = new Map<string, number>();
   for (const project of projects) {
     if (project.status === "Completed") continue;
@@ -50,10 +53,22 @@ export function SkillRecommendations({
                 </span>
               </div>
               <button
+                type="button"
+                className="button secondary"
                 aria-label={`Add ${name}`}
-                onClick={() => onAdd(name, category)}
+                disabled={adding !== null}
+                aria-busy={adding === name}
+                onClick={async () => {
+                  setAdding(name);
+                  try {
+                    await onAdd(name, category);
+                  } finally {
+                    setAdding(null);
+                  }
+                }}
               >
-                <Icon name="plus" size={15} />
+                <Icon name="plus" size={14} />
+                Add
               </button>
             </div>
           );

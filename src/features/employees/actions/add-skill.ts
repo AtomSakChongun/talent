@@ -50,6 +50,15 @@ export async function addSkillAction(
     if (error.status === 401) {
       return { ok: false, message: "Your session expired. Sign in again." };
     }
+    // The backend checks roles from the token; a role changed since sign-in
+    // only counts after signing in again.
+    if (error.status === 403) {
+      return {
+        ok: false,
+        message:
+          "You don’t have permission to do this. If your role changed, sign in again.",
+      };
+    }
     if (
       error.status === 404 &&
       (!error.detail || error.detail === "Not Found")

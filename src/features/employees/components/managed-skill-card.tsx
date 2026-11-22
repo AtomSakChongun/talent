@@ -1,9 +1,10 @@
 import { Icon } from "@/components/ui/icon";
-import { Select } from "@/components/ui/select";
-import { SkillLevelMeter } from "@/components/ui/skill-level";
 import type { SkillLevel } from "@/types/models";
 import type { ManagedSkill } from "../types";
+import { LevelPicker } from "./level-picker";
 
+// One skill on Manage skills, as a compact row: name and category, a
+// proficiency meter you click to set the level, verification, and remove.
 export function ManagedSkillCard({
   skill,
   canVerify,
@@ -18,58 +19,53 @@ export function ManagedSkillCard({
   onUpdate: (updates: Partial<ManagedSkill>) => void;
   onRemove: () => void;
 }) {
-  const levelLabelId = `level-${skill.name.replace(/\W+/g, "-").toLowerCase()}`;
+  // A level the backend no longer lists stays on the meter for skills that
+  // already have it, so opening the page never changes anyone's level.
+  const choices = levels.includes(skill.level)
+    ? levels
+    : [...levels, skill.level];
 
   return (
-    <article className="card managed-skill-card">
-      <div className="managed-skill-icon">
-        {skill.name.slice(0, 2).toUpperCase()}
-      </div>
+    <li className="card managed-skill-card">
       <div className="managed-skill-info">
-        <div>
-          <h2>{skill.name}</h2>
-          {canVerify ? (
-            <button
-              className={`verify-toggle ${skill.verified ? "on" : ""}`}
-              aria-pressed={skill.verified}
-              onClick={() => onUpdate({ verified: !skill.verified })}
-            >
-              <Icon name="check" size={12} />
-              {skill.verified ? "Verified" : "Verify"}
-            </button>
-          ) : skill.verified ? (
-            <span className="verified-label">
-              <Icon name="check" size={11} />
-              Verified
-            </span>
-          ) : (
-            <span className="unverified-label">Not verified</span>
-          )}
-        </div>
-        <p>{skill.category}</p>
-        <SkillLevelMeter level={skill.level} />
+        <h3>{skill.name}</h3>
+        <p>{skill.category || "No category"}</p>
       </div>
-      <div className="level-select">
-        <span id={levelLabelId}>Proficiency</span>
-        <Select
-          labelledBy={levelLabelId}
-          value={skill.level}
-          onChange={(level) => onUpdate({ level })}
-          // A level the backend no longer lists stays selectable on skills
-          // that already have it.
-          options={(levels.includes(skill.level)
-            ? levels
-            : [...levels, skill.level]
-          ).map((level) => ({ value: level, label: level }))}
-        />
+      <LevelPicker
+        label={`${skill.name} proficiency`}
+        levels={choices}
+        value={skill.level}
+        onChange={(level) => onUpdate({ level })}
+      />
+      <div className="managed-skill-status">
+        {canVerify ? (
+          <button
+            type="button"
+            className={`verify-toggle ${skill.verified ? "on" : ""}`}
+            aria-pressed={skill.verified}
+            aria-label={`${skill.verified ? "Verified" : "Verify"} ${skill.name}`}
+            onClick={() => onUpdate({ verified: !skill.verified })}
+          >
+            <Icon name="check" size={13} />
+            {skill.verified ? "Verified" : "Verify"}
+          </button>
+        ) : skill.verified ? (
+          <span className="verified-label">
+            <Icon name="check" size={11} />
+            Verified
+          </span>
+        ) : (
+          <span className="unverified-label">Not verified</span>
+        )}
       </div>
       <button
-        className="icon-button danger"
+        type="button"
+        className="managed-skill-remove"
         aria-label={`Remove ${skill.name}`}
         onClick={onRemove}
       >
-        <Icon name="close" size={16} />
+        <Icon name="close" size={15} />
       </button>
-    </article>
+    </li>
   );
 }
