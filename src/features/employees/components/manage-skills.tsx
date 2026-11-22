@@ -10,8 +10,13 @@ import { paths } from "@/config/paths";
 import { useEmployees } from "@/stores/employees-store";
 import { useRole } from "@/stores/role-store";
 import { useSkills } from "@/stores/skills-store";
-import type { Employee, EmployeeSkill } from "@/types/models";
-import type { ManagedSkill } from "../types";
+import {
+  SKILL_LEVELS,
+  type Employee,
+  type EmployeeSkill,
+  type SkillLevel,
+} from "@/types/models";
+import type { ManagedSkill, ProficiencyOption } from "../types";
 import { AddSkillForm } from "./add-skill-form";
 import { EmployeeNotFound } from "./employee-not-found";
 import { ManagedSkillCard } from "./managed-skill-card";
@@ -21,10 +26,13 @@ import { SkillRecommendations } from "./skill-recommendations";
 export function ManageSkills({
   employeeId,
   categories,
+  proficiencies,
 }: {
   employeeId: number;
   /** From /dropdowns/skillcategories; null falls back to the built-in list. */
   categories: string[] | null;
+  /** From /dropdowns/proficiencies; null falls back to the built-in levels. */
+  proficiencies: ProficiencyOption[] | null;
 }) {
   const { employeeById, notice, clearNotice } = useEmployees();
   const employee = employeeById(employeeId);
@@ -36,6 +44,11 @@ export function ManageSkills({
         key={employee.id}
         employee={employee}
         categories={categories?.length ? categories : DEFAULT_SKILL_CATEGORIES}
+        levels={
+          proficiencies?.length
+            ? proficiencies.map(({ value }) => value)
+            : SKILL_LEVELS
+        }
       />
       <Toast
         message={notice?.employeeId === employee.id ? notice.text : null}
@@ -48,9 +61,12 @@ export function ManageSkills({
 function SkillsEditor({
   employee,
   categories,
+  levels,
 }: {
   employee: Employee;
   categories: string[];
+  /** Proficiency choices, lowest first. */
+  levels: SkillLevel[];
 }) {
   const { role } = useRole();
   const { skillsOf, saveSkills } = useSkills();
@@ -95,7 +111,7 @@ function SkillsEditor({
         id: Date.now(),
         name,
         category,
-        level: "Beginner",
+        level: levels[0],
         verified: false,
         goal: true,
       },
@@ -236,6 +252,7 @@ function SkillsEditor({
                 key={skill.id}
                 skill={skill}
                 canVerify={canVerify}
+                levels={levels}
                 onUpdate={(updates) => updateSkill(skill.id, updates)}
                 onRemove={() => removeSkill(skill.id)}
               />

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getEmployee } from "@/features/employees/api/get-employee";
+import { getProficiencies } from "@/features/employees/api/get-proficiencies";
 import { getSkillCategories } from "@/features/employees/api/get-skill-categories";
 import { ManageSkills } from "@/features/employees/components/manage-skills";
 
@@ -15,6 +16,15 @@ export default async function EmployeeSkillsPage({
   params,
 }: PageProps<"/talent/[id]/skills">) {
   const { id } = await params;
-  const categories = await getSkillCategories();
-  return <ManageSkills employeeId={Number(id)} categories={categories} />;
+  const [categories, proficiencies] = await Promise.all([
+    getSkillCategories(),
+    getProficiencies(),
+  ]);
+  return (
+    <ManageSkills
+      employeeId={Number(id)}
+      categories={categories}
+      proficiencies={proficiencies}
+    />
+  );
 }
