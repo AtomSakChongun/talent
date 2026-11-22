@@ -28,7 +28,8 @@
 | ดู / แก้ไข profile และ skill ของตัวเอง          |    ✅    |    ✅     |   ✅    |
 | ดู profile และ skill ของพนักงานทุกคน            |    ❌    |    ✅     |   ✅    |
 | ยืนยัน (verify) skill ของพนักงาน               |    ❌    |    ✅     |   ✅    |
-| เพิ่ม / แก้ไข / ปิดใช้งานพนักงาน                 |    ❌    |    ❌     |   ✅    |
+| เพิ่มพนักงาน                                  |    ❌    | ✅ (Access role Employee เท่านั้น) |   ✅    |
+| แก้ไข / ปิดใช้งานพนักงาน                       |    ❌    |    ❌     |   ✅    |
 | สร้างโปรเจกต์และกำหนด requirement               |    ❌    |    ✅     |   ✅    |
 | รัน Smart Matching / จัด shortlist             |    ❌    |    ✅     |   ✅    |
 | ยืนยันและมอบหมายงาน (Finalize assignment)       |    ❌    |    ✅     |   ✅    |
@@ -146,9 +147,9 @@
 | -------------------- | --------------------- | ------------------- | ------------------------------------------------------- |
 | Dashboard            | `/dashboard`          | Manager, Team Lead  | ภาพรวม: จำนวนคน, คนว่าง, skill coverage, โปรเจกต์ที่ต้องดูแล, โปรเจกต์ที่จบล่าสุด |
 | Talent Profiles      | `/talent`             | Manager, Team Lead  | ค้นหาพนักงานตามชื่อ/ตำแหน่ง/skill ดูสรุปแบบ side panel       |
-| Add Employee         | `/talent/new`         | Manager             | สร้าง profile (ชื่อ, นามสกุล, อีเมล @sirisoft.co.th, ตำแหน่ง, Access role, ระดับ, ประสบการณ์, Team Lead, development goal) แล้วไปหน้า Manage skills ต่อ |
+| Add Employee         | `/talent/new`         | Manager, Team Lead (เพิ่มได้แค่ Employee) | สร้าง profile (ชื่อ, นามสกุล, อีเมล @sirisoft.co.th, ตำแหน่ง, Access role, ระดับ, ประสบการณ์, Team Lead, development goal) แล้วไปหน้า Manage skills ต่อ |
 | Employee Profile     | `/talent/[id]`        | Manager, Team Lead  | skill + ระดับ, โปรเจกต์ที่ทำอยู่, Project history, development goal |
-| Edit Profile         | `/talent/[id]/edit`   | Manager (ทุกคน, ทุกช่อง) / ทุก role (ของตัวเอง: ชื่อ, ตำแหน่ง, ประสบการณ์, goal — Access role/ระดับ/Team Lead/อีเมล Manager เป็นคนตั้ง) | แก้ profile, ยืนยันก่อนทิ้งการแก้ไข |
+| Edit Profile         | `/talent/[id]/edit`   | Manager (ทุกคน, ทุกช่อง) / ทุก role (ของตัวเอง: ชื่อ, ประสบการณ์, goal — ตำแหน่ง/Access role/ระดับ/Team Lead/อีเมล Manager เป็นคนตั้ง) | แก้ profile, ยืนยันก่อนทิ้งการแก้ไข |
 | Manage Skills        | `/talent/[id]/skills` | ทุก role (ของตัวเอง) / Lead, Manager (ของคนอื่น) | เพิ่ม/ลบ skill, ตั้งระดับ, ตั้งเป็น development goal |
 | Project Requirements | `/projects`           | Manager, Team Lead  | สร้างโปรเจกต์ (2 ขั้น: details, skills & team — ไม่มีวันที่) และดูรายการ |
 | Project Detail       | `/projects/[id]`      | ทุก role (Employee ไม่เห็นคนแนะนำ) | รายละเอียดโปรเจกต์, skill ที่ทีมครอบคลุม/ยังขาด, คนแนะนำ, Shortlist → Confirm → Finalize, **End project** (Lead/Manager) |
@@ -180,7 +181,7 @@
 | ปุ่ม Finalize ส่งคำเชิญถึงพนักงานจริง          | ✅ ทำแล้ว (`src/stores/assignments-store.tsx`, เก็บใน memory)      |
 | ระบบแจ้งเตือน (กระดิ่ง)                      | ✅ ทำแล้ว แยกตาม role (ใน memory, ยังไม่มี push/email)              |
 | Skill: แก้ระดับ/เพิ่ม/ลบ/verify แล้วบันทึกจริง   | ✅ ทำแล้ว (`skills-store`, ใน memory) — Lead/Manager verify ได้, Employee แก้ของตัวเองได้ |
-| เพิ่ม / แก้ไข profile พนักงาน                | ✅ เพิ่มพนักงานเรียก API จริง `POST /users/` (`features/employees/actions/create-user.ts`, Manager ตั้ง temporary password) แล้วเก็บใน `employees-store` ต่อ; dropdown ในฟอร์มดึงจาก `/users/dropdown/*` — แก้ไข profile ยังอยู่ใน memory; ปิดใช้งานพนักงานยังไม่ทำ |
+| เพิ่ม / แก้ไข profile พนักงาน                | ✅ เพิ่มพนักงานเรียก API จริง `POST /users/` (`features/employees/actions/create-user.ts`, Manager ตั้ง temporary password) แล้วเก็บใน `employees-store` ต่อ; dropdown ในฟอร์มดึงจาก `/dropdowns/*`; รายชื่อพนักงานดึงจาก `GET /users/` (`get-employees.ts`); แก้ไข profile เรียก `PUT /users/{id}` (`actions/update-user.ts`, คนที่แก้ของตัวเองเปลี่ยนได้เฉพาะช่องที่อนุญาต) — ปิดใช้งานพนักงานยังไม่ทำ |
 | แยกเมนู/สิทธิ์ Manager กับ Team Lead           | ❌ ยังไม่ทำ (ตอนนี้เห็นเมนูเหมือนกัน, สลับ role ด้วย dropdown)        |
 | Login / Authentication                   | ✅ เรียก API จริง `POST {API_BASE_URL}/users/login` (`features/auth/api/authenticate.ts`) → เก็บ access token ใน cookie httpOnly `tm_access_token` + session cookie ที่เซ็น HMAC (หมดอายุตาม `expires_in`), `src/proxy.ts` กันทุกหน้า, Log out ลบทั้งสอง cookie — role map จาก `role_id` ที่ `ROLE_BY_ID` (`src/config/auth.ts`) |
 | Backend + Database                       | ❌ ยังไม่ทำ (ใช้ `src/lib/mock-db.ts`)                           |

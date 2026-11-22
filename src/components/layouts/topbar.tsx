@@ -25,15 +25,6 @@ export function Topbar({
       >
         <Icon name="grid" />
       </button>
-      <label className="global-search">
-        <Icon name="search" />
-        <input
-          placeholder="Search employees, skills, projects..."
-          aria-label="Search (coming soon)"
-          disabled
-        />
-        <span className="soon-tag">Soon</span>
-      </label>
       <div className="top-actions">
         <NotificationsMenu />
         <span className="top-divider" />

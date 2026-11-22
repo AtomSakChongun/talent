@@ -3,6 +3,21 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Icon } from "./icon";
 
+// The visible area a list can open into: the viewport, cut down by any
+// ancestor that clips its overflow (a card with overflow: hidden, say).
+function openSpace(element: HTMLElement) {
+  let top = 0;
+  let bottom = window.innerHeight;
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(node);
+    if (overflowX === "visible" && overflowY === "visible") continue;
+    const rect = node.getBoundingClientRect();
+    top = Math.max(top, rect.top);
+    bottom = Math.min(bottom, rect.bottom);
+  }
+  return { top, bottom };
+}
+
 export type SelectOption<T extends string | number> = {
   value: T;
   label: string;
@@ -58,7 +73,9 @@ export function Select<T extends string | number>({
 
   useEffect(() => {
     if (!open) return;
-    listRef.current?.focus();
+    // Without preventScroll, focusing a list that pokes out of a clipping
+    // card scrolls the card itself and hides its first rows.
+    listRef.current?.focus({ preventScroll: true });
     function closeOutside(event: MouseEvent) {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     }
@@ -68,19 +85,31 @@ export function Select<T extends string | number>({
 
   useEffect(() => {
     if (!open) return;
-    listRef.current
-      ?.querySelector(`[data-index="${active}"]`)
-      ?.scrollIntoView({ block: "nearest" });
+    // Scroll only the list: scrollIntoView would also scroll the page and
+    // any clipping card around it.
+    const list = listRef.current;
+    const item = list?.querySelector<HTMLElement>(`[data-index="${active}"]`);
+    if (!list || !item) return;
+    if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
+    else if (
+      item.offsetTop + item.offsetHeight >
+      list.scrollTop + list.clientHeight
+    )
+      list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
   }, [open, active]);
 
   function show(index = selectedIndex) {
     if (disabled) return;
-    // Open upward when the list would run off the bottom of the viewport.
-    const rect = buttonRef.current?.getBoundingClientRect();
+    // Open upward when the list would be cut off below, by the viewport or
+    // by a card that clips its overflow.
+    const button = buttonRef.current;
     const listHeight = Math.min(280, options.length * 38 + 12);
-    if (rect) {
-      const below = window.innerHeight - rect.bottom;
-      setUpward(below < listHeight + 8 && rect.top > below);
+    if (button) {
+      const rect = button.getBoundingClientRect();
+      const space = openSpace(button);
+      const below = space.bottom - rect.bottom;
+      const above = rect.top - space.top;
+      setUpward(below < listHeight + 8 && above > below);
     }
     setActive(index);
     setOpen(true);

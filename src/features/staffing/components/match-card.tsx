@@ -3,6 +3,7 @@ import { Icon } from "@/components/ui/icon";
 import { Tag } from "@/components/ui/tag";
 import type { Match } from "../types";
 import { ScoreBreakdown } from "./score-breakdown";
+import { jobTitleOf } from "@/utils/job-title";
 
 export function MatchCard({
   match,
@@ -28,7 +29,7 @@ export function MatchCard({
       <div className="match-person">
         <h2>{employee.name}</h2>
         <p>
-          {employee.role} · {employee.experience} years
+          {jobTitleOf(employee.role)} · {employee.experience} years
         </p>
         <div className="tags">
           {employee.skills.slice(0, 4).map((skill) => (

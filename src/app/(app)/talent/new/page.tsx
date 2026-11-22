@@ -5,13 +5,18 @@ import { getJobPositions } from "@/features/employees/api/get-job-positions";
 import { getLevels } from "@/features/employees/api/get-levels";
 import { getTeamLeaders } from "@/features/employees/api/get-team-leaders";
 import { AddEmployee } from "@/features/employees/components/add-employee";
+import {
+  canAddEmployees,
+  canGrantRole,
+} from "@/features/employees/utils/profile-access";
+import { USER_ROLE_LABELS, USER_ROLES } from "@/types/models";
 import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Add employee" };
 
 export default async function NewEmployeePage() {
   const user = await getSession();
-  if (user?.role !== "Manager") notFound();
+  if (!canAddEmployees(user)) notFound();
   const [teamLeads, accessRoles, levels, jobPositions] = await Promise.all([
     getTeamLeaders(),
     getAccessRoles(),
@@ -21,7 +26,15 @@ export default async function NewEmployeePage() {
   return (
     <AddEmployee
       teamLeads={teamLeads}
-      accessRoles={accessRoles}
+      // Team leads only see the roles they may give (Employee).
+      accessRoles={(
+        accessRoles ??
+        USER_ROLES.map((role, index) => ({
+          id: index + 1,
+          value: role,
+          label: USER_ROLE_LABELS[role],
+        }))
+      ).filter((role) => canGrantRole(user, role.value))}
       levels={levels}
       jobPositions={jobPositions}
     />

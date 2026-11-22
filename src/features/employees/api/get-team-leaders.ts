@@ -9,7 +9,7 @@ type TeamLeaderResponse = {
 export async function getTeamLeaders(): Promise<TeamLeadOption[] | null> {
   try {
     const leaders = await apiFetch<TeamLeaderResponse>(
-      "/users/dropdown/teamleaders",
+      "/dropdowns/teamleaders",
     );
     return leaders.map(({ id, name }) => ({ id, name: name.trim() }));
   } catch {

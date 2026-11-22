@@ -14,6 +14,7 @@ import { useRole } from "@/stores/role-store";
 import { formatDate } from "@/utils/format-date";
 import { EmployeeNotFound } from "./employee-not-found";
 import { EmployeeProfileSide } from "./employee-profile-side";
+import { jobTitleOf } from "@/utils/job-title";
 
 export function EmployeeProfile({
   employeeId,
@@ -63,7 +64,7 @@ export function EmployeeProfile({
                   : "Free"}
               </span>
             </div>
-            <p>{employee.role}</p>
+            <p>{jobTitleOf(employee.role)}</p>
             <div className="employee-meta">
               <span>
                 <Icon name="briefcase" size={14} />

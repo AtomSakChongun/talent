@@ -6,6 +6,7 @@ import { paths } from "@/config/paths";
 import { useAssignments } from "@/stores/assignments-store";
 import type { Employee } from "@/types/models";
 import { formatDate } from "@/utils/format-date";
+import { jobTitleOf } from "@/utils/job-title";
 
 export function ProfilePanel({
   employee,
@@ -38,7 +39,7 @@ export function ProfilePanel({
             <Avatar employee={employee} />
             <div>
               <h2>{employee.name}</h2>
-              <p>{employee.role}</p>
+              <p>{jobTitleOf(employee.role)}</p>
             </div>
           </div>
           <div className="profile-stat-row">

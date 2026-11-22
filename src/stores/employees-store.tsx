@@ -7,7 +7,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { AvatarColor, Employee } from "@/types/models";
+import type { Employee } from "@/types/models";
+import { avatarColorFor } from "@/utils/avatar-color";
 import { fullName, initialsOf } from "@/utils/person-name";
 
 export type EmployeeInput = Pick<
@@ -29,27 +30,15 @@ export type EmployeeNotice = { employeeId: number; text: string };
 type EmployeesStore = {
   employees: Employee[];
   employeeById: (id: number) => Employee | undefined;
-  createEmployee: (input: EmployeeInput) => Employee;
+  /** Pass the backend's id when there is one; otherwise the next free id. */
+  createEmployee: (input: EmployeeInput, id?: number | null) => Employee;
   updateEmployee: (id: number, changes: Partial<EmployeeInput>) => void;
   notice: EmployeeNotice | null;
   setNotice: (notice: EmployeeNotice | null) => void;
   clearNotice: () => void;
 };
 
-const AVATAR_COLORS: AvatarColor[] = [
-  "mint",
-  "blue",
-  "violet",
-  "amber",
-  "rose",
-  "cyan",
-];
-
 const EmployeesContext = createContext<EmployeesStore | null>(null);
-
-export function avatarColorFor(id: number): AvatarColor {
-  return AVATAR_COLORS[(id - 1) % AVATAR_COLORS.length];
-}
 
 // A team lead leads their own team; a manager sits above teams.
 function teamLeadFor(
@@ -78,8 +67,8 @@ export function EmployeesProvider({
   const [notice, setNotice] = useState<EmployeeNotice | null>(null);
   const clearNotice = useCallback(() => setNotice(null), []);
 
-  function createEmployee(input: EmployeeInput) {
-    const id = nextEmployeeId(employees);
+  function createEmployee(input: EmployeeInput, backendId?: number | null) {
+    const id = backendId ?? nextEmployeeId(employees);
     const employee: Employee = {
       ...input,
       id,

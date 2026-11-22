@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { paths } from "@/config/paths";
 import type { Employee } from "@/types/models";
+import { jobTitleOf } from "@/utils/job-title";
 
 export function RecentlyAvailable({
   people,
@@ -26,7 +27,7 @@ export function RecentlyAvailable({
             <Avatar employee={employee} small />
             <div>
               <strong>{employee.name}</strong>
-              <span>{employee.role}</span>
+              <span>{jobTitleOf(employee.role)}</span>
             </div>
             <div className="availability">
               <b>{projectCount ? projectCount : "Free"}</b>

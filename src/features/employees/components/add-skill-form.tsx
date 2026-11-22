@@ -4,23 +4,18 @@ import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/ui/icon";
 import { Select } from "@/components/ui/select";
 
-const SKILL_CATEGORIES = [
-  "Engineering",
-  "Design",
-  "Cloud",
-  "Leadership",
-  "Data",
-];
-
 export function AddSkillForm({
+  categories,
   onAdd,
   onClose,
 }: {
+  /** Category names from the backend (or the built-in fallback). */
+  categories: string[];
   onAdd: (name: string, category: string) => void;
   onClose: () => void;
 }) {
   const [name, setName] = useState("");
-  const [category, setCategory] = useState("Engineering");
+  const [category, setCategory] = useState(categories[0] ?? "");
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -62,7 +57,7 @@ export function AddSkillForm({
             labelledBy="skill-category-label"
             value={category}
             onChange={setCategory}
-            options={SKILL_CATEGORIES.map((item) => ({
+            options={categories.map((item) => ({
               value: item,
               label: item,
             }))}

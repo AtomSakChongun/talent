@@ -15,16 +15,28 @@ import type { ManagedSkill } from "../types";
 import { AddSkillForm } from "./add-skill-form";
 import { EmployeeNotFound } from "./employee-not-found";
 import { ManagedSkillCard } from "./managed-skill-card";
+import { DEFAULT_SKILL_CATEGORIES } from "../utils/skill-categories";
 import { SkillRecommendations } from "./skill-recommendations";
 
-export function ManageSkills({ employeeId }: { employeeId: number }) {
+export function ManageSkills({
+  employeeId,
+  categories,
+}: {
+  employeeId: number;
+  /** From /dropdowns/skillcategories; null falls back to the built-in list. */
+  categories: string[] | null;
+}) {
   const { employeeById, notice, clearNotice } = useEmployees();
   const employee = employeeById(employeeId);
   if (!employee) return <EmployeeNotFound />;
   return (
     <>
       {/* Keyed so the draft resets when the person changes. */}
-      <SkillsEditor key={employee.id} employee={employee} />
+      <SkillsEditor
+        key={employee.id}
+        employee={employee}
+        categories={categories?.length ? categories : DEFAULT_SKILL_CATEGORIES}
+      />
       <Toast
         message={notice?.employeeId === employee.id ? notice.text : null}
         onDismiss={clearNotice}
@@ -33,7 +45,13 @@ export function ManageSkills({ employeeId }: { employeeId: number }) {
   );
 }
 
-function SkillsEditor({ employee }: { employee: Employee }) {
+function SkillsEditor({
+  employee,
+  categories,
+}: {
+  employee: Employee;
+  categories: string[];
+}) {
   const { role } = useRole();
   const { skillsOf, saveSkills } = useSkills();
   // Edits are a draft until saved; the store is what every other screen reads.
@@ -179,9 +197,15 @@ function SkillsEditor({ employee }: { employee: Employee }) {
               label="Skill category"
               value={categoryFilter}
               onChange={setCategoryFilter}
-              options={["All categories", "Engineering", "Design", "Cloud"].map(
-                (item) => ({ value: item, label: item }),
-              )}
+              options={[
+                "All categories",
+                // Keep categories already on the profile filterable even if
+                // the backend no longer lists them.
+                ...new Set([
+                  ...categories,
+                  ...skills.map((skill) => skill.category),
+                ]),
+              ].map((item) => ({ value: item, label: item }))}
             />
             <button
               className="button secondary"
@@ -193,7 +217,11 @@ function SkillsEditor({ employee }: { employee: Employee }) {
           </div>
 
           {showAdd && (
-            <AddSkillForm onAdd={addSkill} onClose={() => setShowAdd(false)} />
+            <AddSkillForm
+              categories={categories}
+              onAdd={addSkill}
+              onClose={() => setShowAdd(false)}
+            />
           )}
 
           {skills.length === 0 && !showAdd && (

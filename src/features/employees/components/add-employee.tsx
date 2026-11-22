@@ -59,7 +59,7 @@ export function AddEmployee({
           const result = await createUserAction(input, password);
           if (!result.ok) return result;
           // The rest of the app still reads people from the in-memory store.
-          const employee = createEmployee(input);
+          const employee = createEmployee(input, result.id);
           setFormKey((key) => key + 1);
           setNotice({
             employeeId: employee.id,

@@ -103,7 +103,7 @@ stores ของ feature) ต้องอยู่ใน `app/` เพราะ�
 | `/`                     | redirect ตาม role       | —            |
 | `/dashboard`            | Dashboard               | `dashboard`  |
 | `/talent`               | Talent profiles         | `employees`  |
-| `/talent/new`           | Add employee (Manager)  | `employees`  |
+| `/talent/new`           | Add employee (Manager, Team Lead) | `employees`  |
 | `/talent/[id]`          | Employee profile        | `employees`  |
 | `/talent/[id]/edit`     | Edit profile (Manager: ทุกคน / คนอื่น: ของตัวเอง) | `employees` |
 | `/talent/[id]/skills`   | Manage skills           | `employees`  |

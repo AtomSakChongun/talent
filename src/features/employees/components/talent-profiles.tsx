@@ -16,6 +16,7 @@ import { useEmployees } from "@/stores/employees-store";
 import { useSkilledEmployees } from "@/stores/skills-store";
 import type { Employee } from "@/types/models";
 import { ProfilePanel } from "./profile-panel";
+import { jobTitleOf } from "@/utils/job-title";
 
 const ANY_LOAD = 99;
 
@@ -96,17 +97,22 @@ export function TalentProfiles({ canAdd }: { canAdd: boolean }) {
                   <Avatar employee={employee} />
                   <div>
                     <strong>{employee.name}</strong>
-                    <span>{employee.role}</span>
+                    <span>{jobTitleOf(employee.role)}</span>
                   </div>
                 </div>
                 <div className="tags">
                   {employee.skills.slice(0, 2).map((skill) => (
                     <Tag key={skill}>{skill}</Tag>
                   ))}
-                  <Tag muted>+{employee.skills.length - 2}</Tag>
+                  {employee.skills.length > 2 && (
+                    <Tag muted>+{employee.skills.length - 2}</Tag>
+                  )}
                 </div>
                 <div>
-                  <strong>{employee.experience} years</strong>
+                  <strong>
+                    {employee.experience}{" "}
+                    {employee.experience === 1 ? "year" : "years"}
+                  </strong>
                   <span className="cell-sub">{employee.level}</span>
                 </div>
                 <div className="availability-cell">

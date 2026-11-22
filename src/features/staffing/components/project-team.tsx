@@ -1,6 +1,7 @@
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import type { Employee, Project } from "@/types/models";
+import { jobTitleOf } from "@/utils/job-title";
 
 // Read-only team view: who has joined and who was asked, or the final team
 // once the project has ended.
@@ -34,7 +35,7 @@ export function ProjectTeam({
               <Avatar employee={employee} small />
               <div>
                 <strong>{employee.name}</strong>
-                <span>{employee.role}</span>
+                <span>{jobTitleOf(employee.role)}</span>
               </div>
               <span className={`decision-status ${status.toLowerCase()}`}>
                 <Icon

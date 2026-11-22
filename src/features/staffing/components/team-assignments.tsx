@@ -12,6 +12,7 @@ import { useAssignments } from "@/stores/assignments-store";
 import { useRole } from "@/stores/role-store";
 import type { Employee } from "@/types/models";
 import { isStaffable } from "@/utils/staffable";
+import { jobTitleOf } from "@/utils/job-title";
 
 // Who is working on what right now. A lead sees their own team (themselves
 // included); a manager sees everyone.
@@ -88,7 +89,7 @@ export function TeamAssignments({ lead }: { lead: Employee }) {
                       <em className="you-tag">You</em>
                     )}
                   </strong>
-                  <small>{employee.role}</small>
+                  <small>{jobTitleOf(employee.role)}</small>
                 </span>
               </Link>
               <ProjectChips projects={projects} empty="Free for new work" />

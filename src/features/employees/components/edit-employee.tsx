@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { BackLink } from "@/components/ui/back-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { useEmployees } from "@/stores/employees-store";
+import { updateUserAction } from "../actions/update-user";
 import type {
   AccessRoleOption,
   JobPositionOption,
@@ -30,7 +31,7 @@ export function EditEmployee({
   teamLeads?: TeamLeadOption[] | null;
   accessRoles?: AccessRoleOption[] | null;
   levels?: LevelOption[] | null;
-  /** Loaded for everyone: people can change their own job position. */
+  /** Only loaded for full access, like the other dropdowns. */
   jobPositions?: JobPositionOption[] | null;
 }) {
   const router = useRouter();
@@ -46,7 +47,7 @@ export function EditEmployee({
         title={self ? "Update my profile" : `Edit ${employee.name}`}
         description={
           self
-            ? "Keep your details current. Your manager sets your level, team lead and email."
+            ? "Keep your details current. Your manager sets your job position, level, team lead and email."
             : `Changes show up everywhere ${employee.name.split(" ")[0]} appears: talent search, matching and team assignments.`
         }
       />
@@ -60,7 +61,9 @@ export function EditEmployee({
         submitLabel="Save changes"
         note="Skills are edited on their own page."
         cancelHref={profileHref}
-        onSubmit={(input) => {
+        onSubmit={async (input) => {
+          const result = await updateUserAction(employee.id, input);
+          if (!result.ok) return result;
           updateEmployee(employee.id, input);
           setNotice({ employeeId: employee.id, text: "Profile updated." });
           router.push(profileHref);

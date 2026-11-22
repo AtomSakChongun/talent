@@ -4,6 +4,7 @@ import { ProjectChips } from "@/components/ui/project-chips";
 import { Tag } from "@/components/ui/tag";
 import type { Project } from "@/types/models";
 import type { CandidateState, Match } from "../types";
+import { jobTitleOf } from "@/utils/job-title";
 
 const SENT_LABELS: Partial<Record<CandidateState, string>> = {
   Pending: "Awaiting response",
@@ -48,7 +49,7 @@ export function AssignmentCard({
       <Avatar employee={employee} />
       <div className="assignment-person">
         <h3>{employee.name}</h3>
-        <p>{employee.role}</p>
+        <p>{jobTitleOf(employee.role)}</p>
         <div className="tags">
           {match.matched.map((skill) => (
             <Tag key={skill}>{skill}</Tag>

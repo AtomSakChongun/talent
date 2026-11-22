@@ -16,7 +16,6 @@ import {
   MIN_PASSWORD_LENGTH,
 } from "@/config/auth";
 import {
-  avatarColorFor,
   nextEmployeeId,
   useEmployees,
   type EmployeeInput,
@@ -29,6 +28,8 @@ import {
   type EmployeeLevel,
   type UserRole,
 } from "@/types/models";
+import { avatarColorFor } from "@/utils/avatar-color";
+import { jobTitleOf } from "@/utils/job-title";
 import { fullName, initialsOf } from "@/utils/person-name";
 import type {
   AccessRoleOption,
@@ -207,11 +208,10 @@ export function EmployeeForm({
   const positionOptions = withCurrent(
     jobPositions && jobPositions.length
       ? jobPositions.map(({ name }) => ({ value: name, label: name }))
-      : [...new Set(employees.map((person) => person.role))].map((role) => ({
-          value: role,
-          label: role,
-        })),
-    employee && { value: employee.role, label: employee.role },
+      : [...new Set(employees.map((person) => person.role))]
+          .filter((role) => role.trim())
+          .map((role) => ({ value: role, label: role })),
+    employee?.role ? { value: employee.role, label: employee.role } : undefined,
   );
   const lead =
     values.teamLeadId === null
@@ -248,7 +248,7 @@ export function EmployeeForm({
         next.email = `Use a @${COMPANY_EMAIL_DOMAIN} email.`;
       else if (owner) next.email = `${owner.name} already uses this email.`;
     }
-    if (!values.role.trim()) next.role = "Choose a job position.";
+    if (full && !values.role.trim()) next.role = "Choose a job position.";
     if (full && !values.level) next.level = "Choose a level.";
     if (full && values.accessRole === "Employee") {
       if (!leads.length)
@@ -435,23 +435,30 @@ export function EmployeeForm({
             ) : (
               <ReadOnlyField label="Work email" value={values.email} />
             )}
-            <div className="field" onBlur={checkOnBlur("role")}>
-              <label htmlFor={FIELD_IDS.role}>
-                Job position
-                <Required />
-              </label>
-              <Combobox
-                id={FIELD_IDS.role}
-                value={values.role}
-                onChange={(role) => set("role", role)}
-                options={positionOptions}
-                placeholder="Type to search, e.g. Backend"
-                emptyText="No matching position"
-                invalid={Boolean(errors.role)}
-                describedBy={errorProps("role")["aria-describedby"]}
+            {full ? (
+              <div className="field" onBlur={checkOnBlur("role")}>
+                <label htmlFor={FIELD_IDS.role}>
+                  Job position
+                  <Required />
+                </label>
+                <Combobox
+                  id={FIELD_IDS.role}
+                  value={values.role}
+                  onChange={(role) => set("role", role)}
+                  options={positionOptions}
+                  placeholder="Type to search, e.g. Backend"
+                  emptyText="No matching position"
+                  invalid={Boolean(errors.role)}
+                  describedBy={errorProps("role")["aria-describedby"]}
+                />
+                {errorText("role")}
+              </div>
+            ) : (
+              <ReadOnlyField
+                label="Job position"
+                value={jobTitleOf(values.role)}
               />
-              {errorText("role")}
-            </div>
+            )}
             {withPassword && (
               <div className="field" onBlur={checkOnBlur("password")}>
                 <label htmlFor={FIELD_IDS.password}>
@@ -774,10 +781,7 @@ function ReadOnlyField({
   return (
     <div className={`field ${wide ? "wide" : ""}`}>
       <span>{label}</span>
-      <p className="field-static">
-        {value}
-        <small>Set by your manager</small>
-      </p>
+      <p className="field-static">{value}</p>
     </div>
   );
 }

@@ -1,12 +1,7 @@
 import type { Metadata } from "next";
 import { getEmployee } from "@/features/employees/api/get-employee";
-import { getEmployees } from "@/features/employees/api/get-employees";
+import { getSkillCategories } from "@/features/employees/api/get-skill-categories";
 import { ManageSkills } from "@/features/employees/components/manage-skills";
-
-export async function generateStaticParams() {
-  const employees = await getEmployees();
-  return employees.map((employee) => ({ id: String(employee.id) }));
-}
 
 export async function generateMetadata({
   params,
@@ -20,5 +15,6 @@ export default async function EmployeeSkillsPage({
   params,
 }: PageProps<"/talent/[id]/skills">) {
   const { id } = await params;
-  return <ManageSkills employeeId={Number(id)} />;
+  const categories = await getSkillCategories();
+  return <ManageSkills employeeId={Number(id)} categories={categories} />;
 }
