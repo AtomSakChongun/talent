@@ -83,7 +83,6 @@ export const getEmployees = cache(async (): Promise<Employee[]> => {
       goal: user.description ?? "",
       color: avatarColorFor(user.id),
       accessRole,
-      // A lead leads their own team; a manager sits above teams.
       teamLeadId:
         accessRole === "Lead"
           ? user.id

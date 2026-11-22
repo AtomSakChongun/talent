@@ -21,12 +21,15 @@ export class ApiError extends Error {
 }
 
 // Pull a readable reason out of an error body: { detail: "..." },
-// FastAPI-style { detail: [{ msg }] }, or { message: "..." }.
+// FastAPI-style { detail: [{ msg }] }, { message: "..." }, or
+// { error: "Validation failed", fields: { name: "name is required" } }.
 async function readDetail(response: Response): Promise<string | undefined> {
   try {
     const body = (await response.json()) as {
       detail?: unknown;
       message?: unknown;
+      error?: unknown;
+      fields?: unknown;
     };
     if (typeof body.detail === "string") return body.detail;
     if (Array.isArray(body.detail)) {
@@ -34,6 +37,14 @@ async function readDetail(response: Response): Promise<string | undefined> {
       if (typeof first?.msg === "string") return first.msg;
     }
     if (typeof body.message === "string") return body.message;
+    // A field's own message says more than "Validation failed".
+    if (body.fields && typeof body.fields === "object") {
+      const first = Object.values(body.fields).find(
+        (value) => typeof value === "string",
+      );
+      if (typeof first === "string") return first;
+    }
+    if (typeof body.error === "string") return body.error;
   } catch {
     // Not JSON; the status alone will have to do.
   }

@@ -1,18 +1,17 @@
 import { apiFetch } from "@/lib/api-client";
 
-// GET /dropdowns/skillcategories → [{ "id": 1, "name": "Engineering" }, ...]
-type SkillCategoryResponse = {
-  id: number;
-  name: string;
-}[];
+export type SkillCategoryOption = { id: number; name: string };
 
-/** Category names, in the backend's order; null when they can't be loaded. */
-export async function getSkillCategories(): Promise<string[] | null> {
+export async function getSkillCategories(): Promise<
+  SkillCategoryOption[] | null
+> {
   try {
-    const categories = await apiFetch<SkillCategoryResponse>(
+    const categories = await apiFetch<SkillCategoryOption[]>(
       "/dropdowns/skillcategories",
     );
-    return categories.map(({ name }) => name.trim()).filter(Boolean);
+    return categories
+      .map(({ id, name }) => ({ id, name: name.trim() }))
+      .filter(({ name }) => name);
   } catch {
     return null;
   }

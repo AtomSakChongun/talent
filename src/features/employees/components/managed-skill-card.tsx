@@ -63,15 +63,6 @@ export function ManagedSkillCard({
           ).map((level) => ({ value: level, label: level }))}
         />
       </div>
-      <label className="goal-toggle">
-        <input
-          type="checkbox"
-          checked={skill.goal}
-          onChange={(event) => onUpdate({ goal: event.target.checked })}
-        />
-        <span />
-        Development goal
-      </label>
       <button
         className="icon-button danger"
         aria-label={`Remove ${skill.name}`}

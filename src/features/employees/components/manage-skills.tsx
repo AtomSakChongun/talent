@@ -17,6 +17,7 @@ import {
   type SkillLevel,
 } from "@/types/models";
 import type { ManagedSkill, ProficiencyOption } from "../types";
+import { addSkillAction } from "../actions/add-skill";
 import { AddSkillForm } from "./add-skill-form";
 import { EmployeeNotFound } from "./employee-not-found";
 import { ManagedSkillCard } from "./managed-skill-card";
@@ -102,21 +103,25 @@ function SkillsEditor({
     setJustSaved(true);
   }
 
-  function addSkill(name: string, category: string) {
+  // Saved to the backend right away (POST /skillmatrix), so the new skill
+  // also goes straight into the store; other unsaved edits stay a draft.
+  async function addSkill(name: string, category: string) {
     if (skills.some((skill) => skill.name.toLowerCase() === name.toLowerCase()))
-      return;
-    change((current) => [
-      ...current,
-      {
-        id: Date.now(),
-        name,
-        category,
-        level: levels[0],
-        verified: false,
-        goal: true,
-      },
-    ]);
+      return `${name} is already on this profile.`;
+    const result = await addSkillAction(employee.id, name, category);
+    if (!result.ok) return result.message;
+    const added: EmployeeSkill = {
+      name,
+      category,
+      level: levels[0],
+      verified: false,
+      goal: false,
+    };
+    saveSkills(employee.id, [...skillsOf(employee.id), added]);
+    setSkills((current) => [...current, { ...added, id: Date.now() }]);
+    setJustSaved(false);
     setShowAdd(false);
+    return null;
   }
 
   function updateSkill(id: number, updates: Partial<ManagedSkill>) {
@@ -151,7 +156,7 @@ function SkillsEditor({
       />
       <PageHeader
         title="Manage skills"
-        description={`Update ${employee.name}'s expertise, proficiency levels, and development priorities.`}
+        description={`Update ${employee.name}'s expertise and proficiency levels.`}
         action={
           <div className="save-area">
             <span className="save-state" role="status">
@@ -184,16 +189,6 @@ function SkillsEditor({
             <small>Verified skills</small>
             <strong>{skills.filter((skill) => skill.verified).length}</strong>
             <p>Confirmed by a team lead</p>
-          </div>
-        </div>
-        <div className="card skills-overview-card">
-          <span className="metric-symbol violet">
-            <Icon name="trend" />
-          </span>
-          <div>
-            <small>Development goals</small>
-            <strong>{skills.filter((skill) => skill.goal).length}</strong>
-            <p>Skills currently in progress</p>
           </div>
         </div>
       </div>

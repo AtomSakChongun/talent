@@ -180,7 +180,7 @@
 | Accept / Decline ใน My Assignments         | ✅ ทำแล้ว (เก็บใน memory, ผลกลับไปที่การ์ดฝั่ง Lead)                  |
 | ปุ่ม Finalize ส่งคำเชิญถึงพนักงานจริง          | ✅ ทำแล้ว (`src/stores/assignments-store.tsx`, เก็บใน memory)      |
 | ระบบแจ้งเตือน (กระดิ่ง)                      | ✅ ทำแล้ว แยกตาม role (ใน memory, ยังไม่มี push/email)              |
-| Skill: แก้ระดับ/เพิ่ม/ลบ/verify แล้วบันทึกจริง   | ✅ ทำแล้ว (`skills-store`, ใน memory) — Lead/Manager verify ได้, Employee แก้ของตัวเองได้ |
+| Skill: แก้ระดับ/เพิ่ม/ลบ/verify แล้วบันทึกจริง   | ✅ ดึง skill ของแต่ละคนจาก `GET /skillmatrix/user/{id}` (`get-skill-profiles.ts`) และเพิ่ม skill ผ่าน `POST /skillmatrix` (`actions/add-skill.ts`) — แก้ระดับ/verify/development goal/ลบ ยังอยู่ใน memory (`skills-store`) |
 | เพิ่ม / แก้ไข profile พนักงาน                | ✅ เพิ่มพนักงานเรียก API จริง `POST /users/` (`features/employees/actions/create-user.ts`, Manager ตั้ง temporary password) แล้วเก็บใน `employees-store` ต่อ; dropdown ในฟอร์มดึงจาก `/dropdowns/*`; รายชื่อพนักงานดึงจาก `GET /users/` (`get-employees.ts`); แก้ไข profile เรียก `PUT /users/{id}` (`actions/update-user.ts`, คนที่แก้ของตัวเองเปลี่ยนได้เฉพาะช่องที่อนุญาต) — ปิดใช้งานพนักงานยังไม่ทำ |
 | แยกเมนู/สิทธิ์ Manager กับ Team Lead           | ❌ ยังไม่ทำ (ตอนนี้เห็นเมนูเหมือนกัน, สลับ role ด้วย dropdown)        |
 | Login / Authentication                   | ✅ เรียก API จริง `POST {API_BASE_URL}/users/login` (`features/auth/api/authenticate.ts`) → เก็บ access token ใน cookie httpOnly `tm_access_token` + session cookie ที่เซ็น HMAC (หมดอายุตาม `expires_in`), `src/proxy.ts` กันทุกหน้า, Log out ลบทั้งสอง cookie — role map จาก `role_id` ที่ `ROLE_BY_ID` (`src/config/auth.ts`) |

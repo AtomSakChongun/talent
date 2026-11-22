@@ -1,7 +1,6 @@
 import { apiFetch } from "@/lib/api-client";
 import type { JobPositionOption } from "../types";
 
-// GET /dropdowns/jobpositions → [{ "id": 1, "name": "Backend Engineer" }, ...]
 type JobPositionResponse = {
   id: number;
   name: string;

@@ -11,18 +11,28 @@ export function AddSkillForm({
 }: {
   /** Category names from the backend (or the built-in fallback). */
   categories: string[];
-  onAdd: (name: string, category: string) => void;
+  /** Resolves with an error message, or null once the skill is added. */
+  onAdd: (name: string, category: string) => Promise<string | null>;
   onClose: () => void;
 }) {
   const [name, setName] = useState("");
   const [category, setCategory] = useState(categories[0] ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
+    if (saving) return;
     const trimmed = name.trim();
-    if (!trimmed) return;
-    onAdd(trimmed, category);
-    setName("");
+    if (!trimmed) {
+      setError("Enter a skill name.");
+      return;
+    }
+    setSaving(true);
+    const failed = await onAdd(trimmed, category);
+    setSaving(false);
+    setError(failed);
+    if (!failed) setName("");
   }
 
   return (
@@ -47,8 +57,13 @@ export function AddSkillForm({
           <input
             autoFocus
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              setError(null);
+            }}
             placeholder="e.g. Next.js"
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? "add-skill-error" : undefined}
           />
         </label>
         <div className="field">
@@ -63,10 +78,24 @@ export function AddSkillForm({
             }))}
           />
         </div>
-        <button className="button primary" type="submit">
-          Add to profile
+        <button
+          className="button primary"
+          type="submit"
+          disabled={saving}
+          aria-busy={saving}
+        >
+          {saving ? "Adding…" : "Add to profile"}
         </button>
       </div>
+      {error && (
+        <p
+          className="field-error add-skill-error"
+          id="add-skill-error"
+          role="alert"
+        >
+          {error}
+        </p>
+      )}
     </form>
   );
 }

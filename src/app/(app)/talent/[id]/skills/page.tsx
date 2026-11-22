@@ -23,7 +23,7 @@ export default async function EmployeeSkillsPage({
   return (
     <ManageSkills
       employeeId={Number(id)}
-      categories={categories}
+      categories={categories?.map((category) => category.name) ?? null}
       proficiencies={proficiencies}
     />
   );
