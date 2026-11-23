@@ -7,26 +7,10 @@ import {
   COMPANY_NAME,
   isCompanyEmail,
 } from "@/config/auth";
-import type { UserRole } from "@/types/models";
 import { login } from "../actions/login";
 import type { LoginState } from "../types";
 
-const ROLE_LABELS: Record<UserRole, string> = {
-  Manager: "Manager",
-  Lead: "Team Lead",
-  Employee: "Employee",
-};
-
-export function LoginForm({
-  next,
-  demo,
-}: {
-  next?: string;
-  demo: {
-    password: string;
-    accounts: { email: string; name: string; role: UserRole }[];
-  };
-}) {
+export function LoginForm({ next }: { next?: string }) {
   const [state, formAction, pending] = useActionState<LoginState, FormData>(
     login,
     { email: "" },
@@ -178,31 +162,6 @@ export function LoginForm({
               Forgot your password? Ask your manager or IT to reset it.
             </p>
           </form>
-
-          <section className="demo-accounts" aria-labelledby="demo-heading">
-            <h2 id="demo-heading">Try a demo account</h2>
-            <p>
-              Fills the form for you. Password for all:{" "}
-              <code>{demo.password}</code>
-            </p>
-            <ul>
-              {demo.accounts.map((account) => (
-                <li key={account.email}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmail(account.email);
-                      setPassword(demo.password);
-                      setEmailError(undefined);
-                    }}
-                  >
-                    <strong>{account.name.split(" ")[0]}</strong>
-                    <em>{ROLE_LABELS[account.role]}</em>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
         </div>
       </div>
     </main>

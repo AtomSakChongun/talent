@@ -17,6 +17,7 @@ export type IconName =
   | "filter"
   | "target"
   | "trend"
+  | "alert"
   | "close";
 
 const paths: Record<IconName, ReactNode> = {
@@ -88,6 +89,12 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="m3 17 6-6 4 4 8-9" />
       <path d="M15 6h6v6" />
+    </>
+  ),
+  alert: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5v5.5M12 16.5v.01" />
     </>
   ),
   close: <path d="m6 6 12 12M18 6 6 18" />,

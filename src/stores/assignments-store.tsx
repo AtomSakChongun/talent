@@ -23,7 +23,8 @@ export type AppNotification = {
   text: string;
   href: string;
   at: string;
-  projectId: number;
+  /** Set for assignment updates; opening one selects that project. */
+  projectId?: number;
 };
 
 export type ProjectHistoryEntry = {

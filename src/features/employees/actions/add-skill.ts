@@ -4,8 +4,10 @@ import { ApiError } from "@/lib/api-client";
 import { getSession } from "@/lib/session";
 import { createSkill } from "../api/create-skill";
 import { getSkillCategories } from "../api/get-skill-categories";
+import { getSkillsOf } from "../api/get-skill-profiles";
 
-export type AddSkillResult = { ok: true } | { ok: false; message: string };
+export type AddSkillResult =
+  { ok: true; matrixId?: number } | { ok: false; message: string };
 
 export async function addSkillAction(
   employeeId: number,
@@ -39,7 +41,13 @@ export async function addSkillAction(
       user_id: employeeId,
       category_id: categoryId,
     });
-    return { ok: true };
+    // POST doesn't return the new id; read it back so the skill can be
+    // used in requests without a reload.
+    const saved = await getSkillsOf(employeeId);
+    const matrixId = saved.find(
+      (item) => item.name.toLowerCase() === skill.toLowerCase(),
+    )?.matrixId;
+    return { ok: true, matrixId };
   } catch (error) {
     if (!(error instanceof ApiError)) {
       return {

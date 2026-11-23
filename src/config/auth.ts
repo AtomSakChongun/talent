@@ -14,7 +14,8 @@ export const SESSION_COOKIE = "tm_session";
 // browser never reads it; server code sends it as `Authorization: Bearer`.
 export const ACCESS_TOKEN_COOKIE = "tm_access_token";
 
-// Backend `role_id` → app role. Confirm these ids with the backend team.
+// Backend `role_id` → app role, matching the `roles` table:
+// 1 Employee, 2 Team Leader, 3 Manager.
 export const ROLE_BY_ID: Record<number, UserRole> = {
   1: "Employee",
   2: "Lead",

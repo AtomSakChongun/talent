@@ -233,6 +233,7 @@ export function EmployeeProfile({
       </div>
       <Toast
         message={notice?.employeeId === employee.id ? notice.text : null}
+        tone={notice?.tone}
         onDismiss={clearNotice}
       />
     </>

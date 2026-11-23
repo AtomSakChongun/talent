@@ -10,6 +10,11 @@ import { EditEmployee } from "@/features/employees/components/edit-employee";
 import { profileAccess } from "@/features/employees/utils/profile-access";
 import { getSession } from "@/lib/session";
 
+// Loads the signed-in person's data on the server before rendering (see
+// the (app) layout), so navigating here waits for it. Opt out of
+// instant-navigation validation like the layout does.
+export const instant = false;
+
 export async function generateMetadata({
   params,
 }: PageProps<"/talent/[id]/edit">): Promise<Metadata> {

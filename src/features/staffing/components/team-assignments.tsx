@@ -13,6 +13,7 @@ import { useRole } from "@/stores/role-store";
 import type { Employee } from "@/types/models";
 import { isStaffable } from "@/utils/staffable";
 import { jobTitleOf } from "@/utils/job-title";
+import { SkillRequestsPanel } from "./skill-requests-panel";
 
 // Who is working on what right now. A lead sees their own team (themselves
 // included); a manager sees everyone.
@@ -68,6 +69,7 @@ export function TeamAssignments({ lead }: { lead: Employee }) {
           <span>free for new work</span>
         </div>
       </div>
+      <SkillRequestsPanel leadId={lead.id} />
       <section
         className="card team-board"
         aria-label="Current projects by person"

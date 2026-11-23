@@ -1,17 +1,16 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import type { UserRole } from "@/types/models";
 
 type RoleStore = {
   role: UserRole;
-  setRole: (role: UserRole) => void;
 };
 
 const RoleContext = createContext<RoleStore | null>(null);
 
-// Starts as the signed-in account's role; the sidebar's demo switcher can
-// change it to preview other roles.
+// The signed-in account's role, from the backend's role_id (see ROLE_BY_ID).
+// It can't be switched in the app: what someone sees follows their account.
 export function RoleProvider({
   initialRole,
   children,
@@ -19,9 +18,8 @@ export function RoleProvider({
   initialRole: UserRole;
   children: ReactNode;
 }) {
-  const [role, setRole] = useState<UserRole>(initialRole);
   return (
-    <RoleContext.Provider value={{ role, setRole }}>
+    <RoleContext.Provider value={{ role: initialRole }}>
       {children}
     </RoleContext.Provider>
   );

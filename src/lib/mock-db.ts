@@ -2,7 +2,6 @@
 // features read this only through their own api/ functions.
 import type {
   Assignment,
-  SessionUser,
   Employee,
   EmployeeSkill,
   Project,
@@ -353,42 +352,3 @@ export const skillProfiles: Record<number, EmployeeSkill[]> =
       })),
     ]),
   );
-
-// Demo sign-in accounts. Every account uses DEMO_PASSWORD until a real
-// identity provider replaces this.
-export const DEMO_PASSWORD = "talentmatch";
-
-export const accounts: SessionUser[] = [
-  {
-    email: "olivia@sirisoft.co.th",
-    name: "Olivia Hart",
-    initials: "OH",
-    title: "People Operations",
-    role: "Manager",
-    employeeId: null,
-  },
-  {
-    email: "daniel@sirisoft.co.th",
-    name: "Daniel Kim",
-    initials: "DK",
-    title: "Engineering Team Lead",
-    role: "Lead",
-    employeeId: LEAD_ID,
-  },
-  {
-    email: "sophia@sirisoft.co.th",
-    name: "Sophia Bennett",
-    initials: "SB",
-    title: "Product & Mobile Team Lead",
-    role: "Lead",
-    employeeId: SOPHIA_ID,
-  },
-  {
-    email: "maya@sirisoft.co.th",
-    name: "Maya Chen",
-    initials: "MC",
-    title: "Senior Frontend Engineer",
-    role: "Employee",
-    employeeId: CURRENT_EMPLOYEE_ID,
-  },
-];

@@ -18,6 +18,10 @@ type SkillsStore = {
 
 const SkillsContext = createContext<SkillsStore | null>(null);
 
+// Shared empty list so skillsOf() returns the same array every time for
+// someone with no skills (components compare it to spot new data).
+const NO_SKILLS: EmployeeSkill[] = [];
+
 // One source of truth for everyone's skills: the profile, the skill editor,
 // talent search and matching all read from here.
 export function SkillsProvider({
@@ -28,9 +32,16 @@ export function SkillsProvider({
   children: ReactNode;
 }) {
   const [skills, setSkills] = useState(initialSkills);
+  // A refresh (router.refresh) brings a new initialSkills from the server;
+  // take it so changes made by other people show up without a reload.
+  const [fromServer, setFromServer] = useState(initialSkills);
+  if (initialSkills !== fromServer) {
+    setFromServer(initialSkills);
+    setSkills(initialSkills);
+  }
   const value = useMemo<SkillsStore>(
     () => ({
-      skillsOf: (employeeId) => skills[employeeId] ?? [],
+      skillsOf: (employeeId) => skills[employeeId] ?? NO_SKILLS,
       skillCounts: Object.values(skills)
         .flat()
         .reduce(

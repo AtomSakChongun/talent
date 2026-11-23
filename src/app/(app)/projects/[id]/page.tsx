@@ -4,8 +4,15 @@ import { BackLink } from "@/components/ui/back-link";
 import { paths } from "@/config/paths";
 import { getProjects } from "@/features/projects/api/get-projects";
 import { ProjectBrief } from "@/features/projects/components/project-brief";
-import { getCurrentLead } from "@/features/staffing/api/get-current-lead";
+import { getEmployees } from "@/features/employees/api/get-employees";
 import { ProjectStaffing } from "@/features/staffing/components/project-staffing";
+import { currentLeadOf } from "@/features/staffing/utils/current-lead";
+import { getSession } from "@/lib/session";
+
+// Loads the signed-in person's data on the server before rendering (see
+// the (app) layout), so navigating here waits for it. Opt out of
+// instant-navigation validation like the layout does.
+export const instant = false;
 
 export async function generateStaticParams() {
   const projects = await getProjects();
@@ -29,7 +36,11 @@ export default async function ProjectPage({
   params,
 }: PageProps<"/projects/[id]">) {
   const { id } = await params;
-  const lead = await getCurrentLead();
+  // Session first: it reads cookies, which keeps this page out of the
+  // prerender before the API call (which also needs them) runs.
+  const user = await getSession();
+  const employees = await getEmployees();
+  const lead = currentLeadOf(employees, user);
   if (!lead) notFound();
   const projectId = Number(id);
 

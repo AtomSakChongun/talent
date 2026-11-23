@@ -8,7 +8,8 @@ export const USER_ROLE_LABELS: Record<UserRole, string> = {
   Manager: "Manager",
 };
 
-export type AvatarColor = "mint" | "blue" | "violet" | "amber" | "rose" | "cyan";
+export type AvatarColor =
+  "mint" | "blue" | "violet" | "amber" | "rose" | "cyan";
 
 export type EmployeeLevel = "Junior" | "Mid-level" | "Senior" | "Lead";
 
@@ -60,11 +61,7 @@ export type Person = Pick<Employee, "name" | "initials" | "color">;
 // stay local to the lead's draft until they finalize. Ending a project turns
 // Accepted into Completed and cancels requests nobody answered.
 export type AssignmentStatus =
-  | "Pending"
-  | "Accepted"
-  | "Declined"
-  | "Completed"
-  | "Cancelled";
+  "Pending" | "Accepted" | "Declined" | "Completed" | "Cancelled";
 
 export type Assignment = {
   id: number;
@@ -90,6 +87,8 @@ export const SKILL_LEVELS: SkillLevel[] = [
 ];
 
 export type EmployeeSkill = {
+  /** The backend's skill matrix id; missing until the backend has saved it. */
+  matrixId?: number;
   name: string;
   category: string;
   level: SkillLevel;
@@ -97,6 +96,22 @@ export type EmployeeSkill = {
   verified: boolean;
   /** The person is actively growing this skill. */
   goal: boolean;
+};
+
+// An employee's ask to raise one of their skills, answered by their team
+// lead (or a manager). Statuses mirror the backend's pending/approved/declined.
+export type SkillRequestStatus = "Pending" | "Approved" | "Declined";
+
+export type SkillRequest = {
+  id: number;
+  skillMatrixId: number;
+  employeeId: number;
+  skill: string;
+  from: SkillLevel;
+  to: SkillLevel;
+  status: SkillRequestStatus;
+  requestedAt: string;
+  respondedAt?: string;
 };
 
 // Who is signed in. `employeeId` is empty for people who aren't staffable

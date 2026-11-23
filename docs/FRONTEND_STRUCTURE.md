@@ -160,6 +160,9 @@ export async function getEmployee(id: number): Promise<Employee | undefined> {
   ทุกหน้าอ่านคนจาก `useEmployees()` ห้ามรับ `employees` เป็น props จาก server; สิทธิ์แก้ profile ตรวจฝั่ง server ด้วย `features/employees/utils/profile-access.ts`
 - `src/stores/skills-store.tsx` — skill ของแต่ละคน (ระดับ, verified, development goal) **แหล่งเดียว**
   หน้า Profile, Manage skills, Talent, Smart Matching และ Project detail อ่านผ่าน `useSkills` / `useSkilledEmployees` (ห้ามสร้างระดับ skill เอง)
+- `src/stores/skill-requests-store.tsx` — คำขอเพิ่มระดับ skill ของ Employee ที่รอ Team Lead อนุมัติ (`requestRaise`, `approve`, `decline`, `pendingForReviewer`)
+  ใช้ร่วมกันระหว่าง Manage skills, Team Assignments และกระดิ่ง; อนุมัติแล้วอัปเดต `skills-store` ให้เอง
+  ข้อมูลเริ่มต้นโหลดใน layout (`getSkillRequests`) และการเรียก API ส่งเข้ามาเป็น prop `actions` จาก `src/app/provider.tsx` (store เป็น shared จึง import server action ของ feature ตรงๆ ไม่ได้)
 - `src/stores/projects-store.tsx` — รายการโปรเจกต์ + โปรเจกต์ที่เลือกอยู่ (ใช้ทั้ง `projects` และ `staffing`)
 - `src/stores/assignments-store.tsx` — assignment ที่ Lead ส่งแล้ว (Pending/Accepted/Declined) + การแจ้งเตือนแยกตาม role
   ใช้ร่วมกันระหว่าง Assignment Workflow, My Assignments และกระดิ่งใน topbar (เป็น shared เพราะ layout ใช้ด้วย)

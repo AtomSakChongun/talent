@@ -19,19 +19,21 @@ type SkillMatrixResponse = {
   updated_at: string;
 }[];
 
-function levelOf(name: string | null | undefined): SkillLevel {
+// "expert" is Expert; no proficiency yet counts as the lowest level.
+export function levelOf(name: string | null | undefined): SkillLevel {
   const key = name?.trim().toLowerCase();
   return (
     SKILL_LEVELS.find((level) => level.toLowerCase() === key) ?? SKILL_LEVELS[0]
   );
 }
 
-async function getSkillsOf(userId: number): Promise<EmployeeSkill[]> {
+export async function getSkillsOf(userId: number): Promise<EmployeeSkill[]> {
   try {
     const skills = await apiFetch<SkillMatrixResponse>(
       `/skillmatrix/user/${userId}`,
     );
     return skills.map((skill) => ({
+      matrixId: skill.id,
       name: skill.name.trim(),
       category: skill.category_name?.trim() ?? "",
       level: levelOf(skill.proficiency_name),

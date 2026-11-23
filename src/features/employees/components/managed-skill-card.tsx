@@ -1,14 +1,20 @@
 import { Icon } from "@/components/ui/icon";
-import type { SkillLevel } from "@/types/models";
+import type { SkillLevel, SkillRequest } from "@/types/models";
 import type { ManagedSkill } from "../types";
 import { LevelPicker } from "./level-picker";
 
 // One skill on Manage skills, as a compact row: name and category, a
 // proficiency meter you click to set the level, verification, and remove.
+// A raise waiting for approval shows as a tag and a hatched meter; asking
+// for and answering requests happens in the panels above the list.
 export function ManagedSkillCard({
   skill,
   canVerify,
   levels,
+  savedLevel,
+  request,
+  needsApproval,
+  reviewerLabel,
   onUpdate,
   onRemove,
 }: {
@@ -16,6 +22,14 @@ export function ManagedSkillCard({
   canVerify: boolean;
   /** Proficiency choices from the backend (or the built-in levels). */
   levels: SkillLevel[];
+  /** The level everyone else sees; undefined for a skill not saved yet. */
+  savedLevel?: SkillLevel;
+  /** An open request to raise this skill. */
+  request?: SkillRequest;
+  /** The person editing must ask before raising a level. */
+  needsApproval: boolean;
+  /** Who approves raises, e.g. the team lead's name. */
+  reviewerLabel: string;
   onUpdate: (updates: Partial<ManagedSkill>) => void;
   onRemove: () => void;
 }) {
@@ -29,25 +43,44 @@ export function ManagedSkillCard({
     <li className="card managed-skill-card">
       <div className="managed-skill-info">
         <h3>{skill.name}</h3>
-        <p>{skill.category || "No category"}</p>
+        <p>
+          {skill.category || "No category"}
+          {request && (
+            <span className="skill-pending-tag">
+              <Icon name="clock" size={11} />
+              {request.to} requested
+            </span>
+          )}
+        </p>
       </div>
       <LevelPicker
         label={`${skill.name} proficiency`}
         levels={choices}
-        value={skill.level}
+        value={request ? request.from : skill.level}
         onChange={(level) => onUpdate({ level })}
+        pending={request ? { from: request.from, to: request.to } : undefined}
+        // Employees lower a level here; a raise is a request.
+        max={needsApproval ? savedLevel : undefined}
+        maxReason={`Use “Request a higher level” to ask ${reviewerLabel}`}
+        // One request per skill: while it waits, the level is locked for
+        // the person who asked.
+        disabled={Boolean(request) && needsApproval}
+        disabledReason={`Waiting for ${reviewerLabel} to answer your request`}
       />
       <div className="managed-skill-status">
         {canVerify ? (
+          // A switch, not a button: verification is a state that stays on,
+          // and the track shows it at a glance down the list.
           <button
             type="button"
-            className={`verify-toggle ${skill.verified ? "on" : ""}`}
-            aria-pressed={skill.verified}
-            aria-label={`${skill.verified ? "Verified" : "Verify"} ${skill.name}`}
+            role="switch"
+            className="verify-switch"
+            aria-checked={skill.verified}
+            aria-label={`${skill.name} verified`}
             onClick={() => onUpdate({ verified: !skill.verified })}
           >
-            <Icon name="check" size={13} />
-            {skill.verified ? "Verified" : "Verify"}
+            <span className="verify-switch-track" aria-hidden="true" />
+            Verified
           </button>
         ) : skill.verified ? (
           <span className="verified-label">

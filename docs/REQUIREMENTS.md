@@ -27,7 +27,9 @@
 | -------------------------------------------- | :------: | :-------: | :-----: |
 | ดู / แก้ไข profile และ skill ของตัวเอง          |    ✅    |    ✅     |   ✅    |
 | ดู profile และ skill ของพนักงานทุกคน            |    ❌    |    ✅     |   ✅    |
-| ยืนยัน (verify) skill ของพนักงาน               |    ❌    |    ✅     |   ✅    |
+| ยืนยัน (verify) skill ของพนักงาน               |    ❌    | ทีมตัวเอง (ไม่รวม skill ตัวเอง) |   ✅    |
+| เพิ่มระดับ proficiency ของ skill ตัวเอง          | ส่งคำขอ ให้ Team Lead อนุมัติ | ส่งคำขอ ให้ Manager อนุมัติ | ✅ ตั้งได้เลย |
+| อนุมัติ / ปฏิเสธคำขอเพิ่มระดับ skill             |    ❌    | ทีมตัวเอง  |  ทุกคน  |
 | เพิ่มพนักงาน                                  |    ❌    | ✅ (Access role Employee เท่านั้น) |   ✅    |
 | แก้ไข / ปิดใช้งานพนักงาน                       |    ❌    |    ❌     |   ✅    |
 | สร้างโปรเจกต์และกำหนด requirement               |    ❌    |    ✅     |   ✅    |
@@ -91,6 +93,14 @@
 - **Project:** `Draft` → `Matching` → `Staffed` → `Completed`
 - **Assignment:** `Shortlisted` → `Confirmed` (โดย Lead ยังไม่ส่ง) → `Pending` (ส่งแล้ว รอพนักงานตอบ) → `Accepted` / `Declined` → `Completed` (เมื่อ Lead จบโปรเจกต์) หรือ `Cancelled` (ยังไม่ตอบตอนโปรเจกต์จบ)
 - โปรเจกต์ที่ Completed แล้ว: แก้ทีมไม่ได้, ไม่อยู่ใน Smart Matching, หน้า Project detail แสดง "Final team" แบบอ่านอย่างเดียว
+
+### คำขอเพิ่มระดับ skill (Skill level request)
+- Employee **ลด** ระดับ skill ของตัวเองได้ทันที แต่ **เพิ่ม** ระดับต้องส่งคำขอให้ Team Lead ของตัวเอง (`teamLeadId`) อนุมัติ
+- ในหน้า Manage skills: meter บนการ์ดของ Employee ลดระดับได้อย่างเดียว การเพิ่มระดับใช้ปุ่ม **"Request a higher level"** บน toolbar → เปิด panel เลือกได้หลาย skill (ติ๊ก + เลือกระดับเป้าหมาย) แล้วกด Send → ระดับคงเดิมจนกว่าจะอนุมัติ การ์ดแสดงป้าย "Expert requested" + meter ลายขีด และยกเลิกคำขอได้ใน panel เดียวกัน
+- Team Lead เห็นคำขอของทีมตัวเอง (Manager เห็นทุกคน) ได้ 3 ที่: กระดิ่ง, หน้า Manage skills ของคนนั้น (panel ด้านบนรายการ ติ๊กหลายอันแล้ว Approve / Decline พร้อมกันได้) และ "Skill level requests" ในหน้า Team Assignments
+- อนุมัติ → ระดับเปลี่ยนทันทีทุกหน้า (รวม match score) และ Employee ได้แจ้งเตือน; ปฏิเสธ → ระดับคงเดิม และ Employee ได้แจ้งเตือน
+- มีคำขอที่รออยู่ได้ 1 อันต่อ skill (ส่งใหม่จะแทนอันเดิม)
+- สถานะ: `Pending` → `Approved` / `Declined` (ยกเลิกโดยผู้ขอ = ลบคำขอ)
 
 ### Auto-matching (การจับคู่อัตโนมัติ)
 คะแนนเต็ม 100 (ปัดสูงสุดที่ 98) คำนวณใน `src/features/staffing/utils/get-match.ts`:
@@ -180,9 +190,10 @@
 | Accept / Decline ใน My Assignments         | ✅ ทำแล้ว (เก็บใน memory, ผลกลับไปที่การ์ดฝั่ง Lead)                  |
 | ปุ่ม Finalize ส่งคำเชิญถึงพนักงานจริง          | ✅ ทำแล้ว (`src/stores/assignments-store.tsx`, เก็บใน memory)      |
 | ระบบแจ้งเตือน (กระดิ่ง)                      | ✅ ทำแล้ว แยกตาม role (ใน memory, ยังไม่มี push/email)              |
+| คำขอเพิ่มระดับ skill (Employee → Team Lead) | ✅ เรียก API จริง `/skill-requests` (GET/POST/PUT/DELETE) ผ่าน `features/employees/actions/skill-requests.ts` → `src/stores/skill-requests-store.tsx` — อนุมัติแล้ว backend อัปเดต proficiency ใน skill matrix ให้ |
 | Skill: แก้ระดับ/เพิ่ม/ลบ/verify แล้วบันทึกจริง   | ✅ ดึง skill ของแต่ละคนจาก `GET /skillmatrix/user/{id}` (`get-skill-profiles.ts`) และเพิ่ม skill ผ่าน `POST /skillmatrix` (`actions/add-skill.ts`) — แก้ระดับ/verify/development goal/ลบ ยังอยู่ใน memory (`skills-store`) |
 | เพิ่ม / แก้ไข profile พนักงาน                | ✅ เพิ่มพนักงานเรียก API จริง `POST /users/` (`features/employees/actions/create-user.ts`, Manager ตั้ง temporary password) แล้วเก็บใน `employees-store` ต่อ; dropdown ในฟอร์มดึงจาก `/dropdowns/*`; รายชื่อพนักงานดึงจาก `GET /users/` (`get-employees.ts`); แก้ไข profile เรียก `PUT /users/{id}` (`actions/update-user.ts`, คนที่แก้ของตัวเองเปลี่ยนได้เฉพาะช่องที่อนุญาต) — ปิดใช้งานพนักงานยังไม่ทำ |
-| แยกเมนู/สิทธิ์ Manager กับ Team Lead           | ❌ ยังไม่ทำ (ตอนนี้เห็นเมนูเหมือนกัน, สลับ role ด้วย dropdown)        |
+| แยกเมนู/สิทธิ์ตาม role                     | ✅ role มาจาก `role_id` ของ account ที่ login (1 Employee, 2 Team Leader, 3 Manager → `ROLE_BY_ID`) — ไม่มีตัวสลับ role (Demo) แล้ว |
 | Login / Authentication                   | ✅ เรียก API จริง `POST {API_BASE_URL}/users/login` (`features/auth/api/authenticate.ts`) → เก็บ access token ใน cookie httpOnly `tm_access_token` + session cookie ที่เซ็น HMAC (หมดอายุตาม `expires_in`), `src/proxy.ts` กันทุกหน้า, Log out ลบทั้งสอง cookie — role map จาก `role_id` ที่ `ROLE_BY_ID` (`src/config/auth.ts`) |
 | Backend + Database                       | ❌ ยังไม่ทำ (ใช้ `src/lib/mock-db.ts`)                           |
 | Current projects หลัง Accept               | ✅ ทำแล้ว คำนวณจาก assignment ที่ Accepted (`activeProjectsOf`)    |

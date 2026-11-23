@@ -4,6 +4,11 @@ import { getProficiencies } from "@/features/employees/api/get-proficiencies";
 import { getSkillCategories } from "@/features/employees/api/get-skill-categories";
 import { ManageSkills } from "@/features/employees/components/manage-skills";
 
+// Loads the signed-in person's data on the server before rendering (see
+// the (app) layout), so navigating here waits for it. Opt out of
+// instant-navigation validation like the layout does.
+export const instant = false;
+
 export async function generateMetadata({
   params,
 }: PageProps<"/talent/[id]/skills">): Promise<Metadata> {

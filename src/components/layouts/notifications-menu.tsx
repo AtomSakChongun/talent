@@ -3,15 +3,21 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
-import { useAssignments } from "@/stores/assignments-store";
+import {
+  useAssignments,
+  type AppNotification,
+} from "@/stores/assignments-store";
 import { useProjects } from "@/stores/projects-store";
 import { useRole } from "@/stores/role-store";
+import { useSkillRequests } from "@/stores/skill-requests-store";
 import { formatDate } from "@/utils/format-date";
 
 export function NotificationsMenu() {
   const { role } = useRole();
   const { selectProject } = useProjects();
-  const { getNotifications, isRead, markRead } = useAssignments();
+  const { getNotifications, isRead, markRead, currentEmployeeId } =
+    useAssignments();
+  const skillRequests = useSkillRequests();
   const [open, setOpen] = useState(false);
   // Keys that were unread when the panel opened, so they stay highlighted
   // while the user reads them.
@@ -19,7 +25,11 @@ export function NotificationsMenu() {
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  const notifications = getNotifications(role);
+  // Assignment updates and skill-level requests, newest first.
+  const notifications: AppNotification[] = [
+    ...getNotifications(role),
+    ...skillRequests.getNotifications(role, currentEmployeeId),
+  ].sort((a, b) => b.at.localeCompare(a.at));
   const unread = notifications.filter((item) => !isRead(item.key));
 
   useEffect(() => {
@@ -83,7 +93,8 @@ export function NotificationsMenu() {
                     href={item.href}
                     className={freshKeys.includes(item.key) ? "unread" : ""}
                     onClick={() => {
-                      selectProject(item.projectId);
+                      if (item.projectId !== undefined)
+                        selectProject(item.projectId);
                       setOpen(false);
                     }}
                   >
@@ -95,7 +106,8 @@ export function NotificationsMenu() {
             </ul>
           ) : (
             <p className="notifications-empty">
-              You’re all caught up. Assignment updates appear here.
+              You’re all caught up. Assignment updates and skill requests appear
+              here.
             </p>
           )}
         </div>

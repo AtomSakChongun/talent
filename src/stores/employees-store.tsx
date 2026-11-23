@@ -25,7 +25,12 @@ export type EmployeeInput = Pick<
 >;
 
 /** A one-off confirmation for the page the person lands on after saving. */
-export type EmployeeNotice = { employeeId: number; text: string };
+export type EmployeeNotice = {
+  employeeId: number;
+  text: string;
+  /** Errors look different and stay until dismissed. */
+  tone?: "success" | "error";
+};
 
 type EmployeesStore = {
   employees: Employee[];

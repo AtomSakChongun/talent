@@ -1,11 +1,21 @@
 "use client";
 
 import type { ReactNode } from "react";
+import {
+  cancelSkillRequestAction,
+  requestRaiseAction,
+  reviewSkillRequestAction,
+} from "@/features/employees/actions/skill-requests";
+import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 import { ShortlistProvider } from "@/features/staffing/stores/shortlist-store";
 import { AssignmentsProvider } from "@/stores/assignments-store";
 import { EmployeesProvider } from "@/stores/employees-store";
 import { ProjectsProvider } from "@/stores/projects-store";
 import { RoleProvider } from "@/stores/role-store";
+import {
+  SkillRequestsProvider,
+  type SkillRequestActions,
+} from "@/stores/skill-requests-store";
 import { SkillsProvider } from "@/stores/skills-store";
 import type {
   Assignment,
@@ -13,7 +23,15 @@ import type {
   EmployeeSkill,
   Project,
   SessionUser,
+  SkillRequest,
 } from "@/types/models";
+
+// Server actions for skill requests, handed to the shared store.
+const SKILL_REQUEST_ACTIONS: SkillRequestActions = {
+  request: requestRaiseAction,
+  review: reviewSkillRequestAction,
+  cancel: cancelSkillRequestAction,
+};
 
 export function AppProvider({
   user,
@@ -21,6 +39,7 @@ export function AppProvider({
   initialAssignments,
   initialSkills,
   initialEmployees,
+  initialSkillRequests,
   currentEmployeeId,
   children,
 }: {
@@ -29,9 +48,11 @@ export function AppProvider({
   initialAssignments: Assignment[];
   initialSkills: Record<number, EmployeeSkill[]>;
   initialEmployees: Employee[];
+  initialSkillRequests: SkillRequest[];
   currentEmployeeId: number;
   children: ReactNode;
 }) {
+  useRefreshOnFocus();
   return (
     <RoleProvider initialRole={user.role}>
       <ProjectsProvider initialProjects={initialProjects}>
@@ -41,7 +62,12 @@ export function AppProvider({
             currentEmployeeId={currentEmployeeId}
           >
             <SkillsProvider initialSkills={initialSkills}>
-              <ShortlistProvider>{children}</ShortlistProvider>
+              <SkillRequestsProvider
+                initialRequests={initialSkillRequests}
+                actions={SKILL_REQUEST_ACTIONS}
+              >
+                <ShortlistProvider>{children}</ShortlistProvider>
+              </SkillRequestsProvider>
             </SkillsProvider>
           </AssignmentsProvider>
         </EmployeesProvider>

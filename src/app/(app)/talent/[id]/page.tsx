@@ -4,6 +4,11 @@ import { getEmployee } from "@/features/employees/api/get-employee";
 import { EditProfileLink } from "@/features/employees/components/edit-profile-link";
 import { EmployeeProfile } from "@/features/employees/components/employee-profile";
 
+// Loads the signed-in person's data on the server before rendering (see
+// the (app) layout), so navigating here waits for it. Opt out of
+// instant-navigation validation like the layout does.
+export const instant = false;
+
 export async function generateMetadata({
   params,
 }: PageProps<"/talent/[id]">): Promise<Metadata> {

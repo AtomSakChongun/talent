@@ -4,25 +4,35 @@ import { useEffect } from "react";
 import { Icon } from "./icon";
 
 // The status region stays mounted so screen readers announce each message.
+// A success note fades on its own; an error stays until dismissed, since it
+// usually needs reading and maybe acting on.
 export function Toast({
   message,
+  tone = "success",
   onDismiss,
 }: {
   message: string | null;
+  tone?: "success" | "error";
   onDismiss: () => void;
 }) {
+  const isError = tone === "error";
+
   useEffect(() => {
-    if (!message) return;
+    if (!message || isError) return;
     const timer = setTimeout(onDismiss, 6000);
     return () => clearTimeout(timer);
-  }, [message, onDismiss]);
+  }, [message, isError, onDismiss]);
 
   return (
-    <div className="toast-region" role="status" aria-live="polite">
+    <div
+      className="toast-region"
+      role={isError ? "alert" : "status"}
+      aria-live={isError ? "assertive" : "polite"}
+    >
       {message && (
-        <div className="toast">
+        <div className={`toast ${isError ? "error" : ""}`}>
           <span className="toast-icon">
-            <Icon name="check" size={14} />
+            <Icon name={isError ? "alert" : "check"} size={isError ? 16 : 14} />
           </span>
           <p>{message}</p>
           <button
