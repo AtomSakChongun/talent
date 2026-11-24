@@ -14,7 +14,8 @@ type ShortlistStore = {
   remove: (projectId: number, employeeId: number) => void;
   getConfirmed: (projectId: number) => number[];
   toggleConfirmed: (projectId: number, employeeId: number) => void;
-  clearConfirmed: (projectId: number) => void;
+  /** Forget people whose request was sent. */
+  clearSent: (projectId: number, employeeIds: number[]) => void;
 };
 
 const EMPTY_DRAFT: Draft = { shortlist: [], confirmed: [] };
@@ -22,11 +23,9 @@ const EMPTY_DRAFT: Draft = { shortlist: [], confirmed: [] };
 const ShortlistContext = createContext<ShortlistStore | null>(null);
 
 // Kept per project so a new project starts empty, and shared by the project
-// project page and Smart Matching so a draft survives moving between them.
+// page and Smart Matching so a draft survives moving between them.
 export function ShortlistProvider({ children }: { children: ReactNode }) {
-  const [drafts, setDrafts] = useState<Record<number, Draft>>({
-    1: { ...EMPTY_DRAFT, shortlist: [1, 2] },
-  });
+  const [drafts, setDrafts] = useState<Record<number, Draft>>({});
 
   const draftOf = (projectId: number) => drafts[projectId] ?? EMPTY_DRAFT;
 
@@ -61,8 +60,11 @@ export function ShortlistProvider({ children }: { children: ReactNode }) {
       confirmed: flip(draft.confirmed, employeeId),
     }));
 
-  const clearConfirmed = (projectId: number) =>
-    update(projectId, (draft) => ({ ...draft, confirmed: [] }));
+  const clearSent = (projectId: number, employeeIds: number[]) =>
+    update(projectId, (draft) => ({
+      shortlist: draft.shortlist.filter((id) => !employeeIds.includes(id)),
+      confirmed: draft.confirmed.filter((id) => !employeeIds.includes(id)),
+    }));
 
   return (
     <ShortlistContext.Provider
@@ -72,7 +74,7 @@ export function ShortlistProvider({ children }: { children: ReactNode }) {
         remove,
         getConfirmed: (projectId) => draftOf(projectId).confirmed,
         toggleConfirmed,
-        clearConfirmed,
+        clearSent,
       }}
     >
       {children}

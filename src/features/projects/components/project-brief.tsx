@@ -1,21 +1,37 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { paths } from "@/config/paths";
-import { useAssignments } from "@/stores/assignments-store";
 import { useProjects } from "@/stores/projects-store";
 import { useRole } from "@/stores/role-store";
+import type { ActionResult } from "@/types/action-result";
+import type { Project } from "@/types/models";
 import { formatDate } from "@/utils/format-date";
+import { canChangeProject } from "@/utils/project-access";
 
-export function ProjectBrief({ projectId }: { projectId: number }) {
-  const { projects, selectProject } = useProjects();
-  const { endProject } = useAssignments();
+export function ProjectBrief({
+  projectId,
+  loaded,
+}: {
+  projectId: number;
+  /** The server's copy, for a project the list doesn't have yet. */
+  loaded?: Project;
+}) {
+  const router = useRouter();
+  const { projects, selectProject, endProject, deleteProject } = useProjects();
   const { role } = useRole();
-  const [confirmingEnd, setConfirmingEnd] = useState(false);
+  const [confirming, setConfirming] = useState<"end" | "delete" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [deleted, setDeleted] = useState(false);
+  // Shown in the confirmation that failed.
+  const [problem, setProblem] = useState<string | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const project = projects.find((item) => item.id === projectId);
+  const project =
+    projects.find((item) => item.id === projectId) ??
+    (deleted ? undefined : loaded);
 
   if (!project) {
     return (
@@ -24,10 +40,7 @@ export function ProjectBrief({ projectId }: { projectId: number }) {
           <Icon name="briefcase" />
         </div>
         <h2>Project not found</h2>
-        <p>
-          It may have been created in another session. Projects are kept in
-          memory until a backend is connected.
-        </p>
+        <p>It may have been deleted, or the link is wrong.</p>
         <Link className="button secondary" href={paths.projects}>
           Back to projects
         </Link>
@@ -35,7 +48,50 @@ export function ProjectBrief({ projectId }: { projectId: number }) {
     );
   }
 
-  const canManage = role !== "Employee" && project.status !== "Completed";
+  const canManage = canChangeProject(role, project);
+
+  function ask(what: "end" | "delete" | null) {
+    setProblem(null);
+    setConfirming(what);
+  }
+
+  async function confirm(what: "end" | "delete") {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    let result: ActionResult<unknown>;
+    try {
+      result = await (what === "end" ? endProject : deleteProject)(projectId);
+    } catch {
+      result = {
+        ok: false,
+        status: null,
+        message: "Can’t reach the server. Try again shortly.",
+      };
+    }
+    setBusy(false);
+    if (!result.ok) {
+      if (what === "delete" && result.status === 409) {
+        // Someone was invited at some point, so ending is the way out.
+        setConfirming("end");
+        setProblem(
+          "People have been invited to this project, so it can’t be deleted. You can end it instead.",
+        );
+        return;
+      }
+      setProblem(result.message);
+      return;
+    }
+    setConfirming(null);
+    if (what === "delete") {
+      setDeleted(true);
+      router.push(paths.projects);
+      return;
+    }
+    // The buttons that had focus are gone; land on the title, whose status
+    // now reads Completed.
+    titleRef.current?.focus();
+  }
 
   return (
     <section className="card project-hero">
@@ -81,50 +137,75 @@ export function ProjectBrief({ projectId }: { projectId: number }) {
             >
               Compare all candidates
             </Link>
+            <Link
+              className="button secondary"
+              href={paths.editProject(project.id)}
+            >
+              Edit
+            </Link>
             <button
               className="button danger"
-              onClick={() => setConfirmingEnd(true)}
-              disabled={confirmingEnd}
+              onClick={() => ask("delete")}
+              disabled={confirming !== null}
+            >
+              Delete
+            </button>
+            <button
+              className="button danger"
+              onClick={() => ask("end")}
+              disabled={confirming !== null}
             >
               End project
             </button>
           </div>
         )}
       </div>
-      {canManage && confirmingEnd && (
+      {canManage && confirming && (
         <div
           className="end-confirm"
           role="alertdialog"
-          aria-labelledby="end-title"
-          aria-describedby="end-body"
+          aria-labelledby="confirm-title"
+          aria-describedby="confirm-body"
         >
           <div>
-            <strong id="end-title">End {project.name}?</strong>
-            <p id="end-body">
-              Everyone on the team keeps it in their project history, and
-              invitations nobody has answered are withdrawn. This can’t be
-              undone.
+            <strong id="confirm-title">
+              {confirming === "end" ? "End" : "Delete"} {project.name}?
+            </strong>
+            <p id="confirm-body">
+              {confirming === "end"
+                ? "Everyone on the team keeps it in their project history, and invitations nobody has answered are withdrawn. This can’t be undone."
+                : "Only a project nobody was ever invited to can be deleted. This can’t be undone."}
             </p>
+            {problem && (
+              <p className="field-error" role="alert">
+                {problem}
+              </p>
+            )}
           </div>
           <div className="end-confirm-actions">
             <button
+              // Focus moves here each time a different question is asked.
+              key={confirming}
               className="button secondary"
-              onClick={() => setConfirmingEnd(false)}
+              onClick={() => ask(null)}
+              disabled={busy}
               autoFocus
             >
-              Keep running
+              {confirming === "end" ? "Keep running" : "Keep project"}
             </button>
             <button
               className="button danger-solid"
-              onClick={() => {
-                endProject(project.id);
-                setConfirmingEnd(false);
-                // The buttons that had focus are gone; land on the title,
-                // whose status now reads Completed.
-                titleRef.current?.focus();
-              }}
+              onClick={() => confirm(confirming)}
+              disabled={busy}
+              aria-busy={busy}
             >
-              End project
+              {confirming === "end"
+                ? busy
+                  ? "Ending…"
+                  : "End project"
+                : busy
+                  ? "Deleting…"
+                  : "Delete project"}
             </button>
           </div>
         </div>

@@ -69,7 +69,7 @@ export function SkillRequestsPanel({ leadId }: { leadId: number }) {
                   <span>
                     <strong>{person.name}</strong>
                     <small>
-                      Asked {formatDate(request.requestedAt.slice(0, 10))}
+                      Asked {formatDate(request.requestedAt)}
                     </small>
                   </span>
                 </Link>

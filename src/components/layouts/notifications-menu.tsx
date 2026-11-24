@@ -99,7 +99,7 @@ export function NotificationsMenu() {
                     }}
                   >
                     <span>{item.text}</span>
-                    <small>{formatDate(item.at.slice(0, 10))}</small>
+                    <small>{formatDate(item.at)}</small>
                   </Link>
                 </li>
               ))}

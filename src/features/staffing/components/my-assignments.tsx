@@ -1,31 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
+import { Toast } from "@/components/ui/toast";
 import { paths } from "@/config/paths";
 import { useEmployees } from "@/stores/employees-store";
 import { useAssignments } from "@/stores/assignments-store";
 import { useProjects } from "@/stores/projects-store";
-import type { Employee } from "@/types/models";
+import type { Assignment, Employee } from "@/types/models";
+import { currentAssignment } from "@/utils/current-assignment";
 import type { Invitation } from "../types";
 import { CurrentProjectCard } from "./current-project-card";
 import { InvitationCard } from "./invitation-card";
 
-export function MyAssignments({ employee }: { employee: Employee }) {
+export function MyAssignments({
+  employee,
+  loaded,
+}: {
+  employee: Employee;
+  /** Their own assignments, as of opening this page. */
+  loaded: Assignment[];
+}) {
   const { employees } = useEmployees();
-  const { assignments, respond, activeProjectsOf, historyOf } =
+  const { assignments: stored, respond, activeProjectsOf, historyOf } =
     useAssignments();
   const { projects } = useProjects();
+  // The store has the latest answers; the page may know newer invitations.
+  const assignments = [
+    ...loaded.filter((item) => !stored.some(({ id }) => id === item.id)),
+    ...stored,
+  ];
   // Answered cards stay on screen during this visit so "Change response"
   // is still reachable; after that they live under current projects.
   const [answered, setAnswered] = useState<number[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
+  const dismissProblem = useCallback(() => setProblem(null), [setProblem]);
   const currentProjects = activeProjectsOf(employee.id);
   const history = historyOf(employee.id);
 
   const invitations = assignments.flatMap((assignment): Invitation[] => {
     if (assignment.employeeId !== employee.id) return [];
+    // After a decline and a new invitation, only the new one is answered.
+    const current = currentAssignment(
+      assignments,
+      assignment.projectId,
+      employee.id,
+    );
+    if (current?.id !== assignment.id) return [];
     // Declined invitations stay listed so the answer can still be changed.
     const visible =
       assignment.status === "Pending" ||
@@ -77,7 +100,15 @@ export function MyAssignments({ employee }: { employee: Employee }) {
             <small>Completed projects</small>
             <strong>{history.length}</strong>
             <p>
-              <Link href={paths.myProfile}>See history</Link>
+              <Link
+                href={
+                  employee.accessRole === "Employee"
+                    ? paths.myProfile
+                    : paths.employee(employee.id)
+                }
+              >
+                See history
+              </Link>
             </p>
           </div>
         </div>
@@ -111,11 +142,7 @@ export function MyAssignments({ employee }: { employee: Employee }) {
                 <CurrentProjectCard
                   key={project.id}
                   project={project}
-                  joinedAt={(
-                    mine?.respondedAt ??
-                    mine?.requestedAt ??
-                    ""
-                  ).slice(0, 10)}
+                  joinedAt={mine?.respondedAt ?? mine?.requestedAt ?? ""}
                   teammates={employees.filter((person) =>
                     teammateIds.includes(person.id),
                   )}
@@ -152,11 +179,24 @@ export function MyAssignments({ employee }: { employee: Employee }) {
               key={invite.assignment.id}
               invite={invite}
               currentProjects={currentProjects}
-              onRespond={(status, reason) => {
-                setAnswered((ids) => [
-                  ...new Set([...ids, invite.assignment.id]),
-                ]);
-                respond(invite.assignment.id, status, reason);
+              onRespond={async (answer, reason) => {
+                const result = await respond(
+                  invite.assignment.id,
+                  answer,
+                  reason,
+                ).catch(() => null);
+                if (result?.ok) {
+                  setProblem(null);
+                  setAnswered((ids) => [
+                    ...new Set([...ids, invite.assignment.id]),
+                  ]);
+                  return true;
+                }
+                setProblem(
+                  result?.message ??
+                    "Can’t reach the server. Try again shortly.",
+                );
+                return false;
               }}
             />
           ))
@@ -170,6 +210,7 @@ export function MyAssignments({ employee }: { employee: Employee }) {
           </div>
         )}
       </div>
+      <Toast message={problem} tone="error" onDismiss={dismissProblem} />
     </>
   );
 }

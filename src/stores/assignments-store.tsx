@@ -1,21 +1,34 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { paths } from "@/config/paths";
 import { useEmployees } from "@/stores/employees-store";
 import { useProjects } from "@/stores/projects-store";
+import type { ActionResult } from "@/types/action-result";
 import type {
   Assignment,
-  AssignmentStatus,
-  Person,
+  AssignmentAnswer,
+  InviteInput,
   Project,
   UserRole,
 } from "@/types/models";
+import { isStale } from "@/utils/action-failure";
 
-export type FinalizeRequest = {
-  projectId: number;
-  requestedBy: Person;
-  invites: { employeeId: number; message: string }[];
+/**
+ * Server calls, passed in by the app so this shared store doesn't import a
+ * feature.
+ */
+export type AssignmentActions = {
+  invite: (
+    projectId: number,
+    invites: InviteInput[],
+  ) => Promise<ActionResult<Assignment[]>>;
+  respond: (
+    id: number,
+    answer: AssignmentAnswer,
+    reason?: string,
+  ) => Promise<ActionResult<Assignment>>;
 };
 
 export type AppNotification = {
@@ -36,9 +49,10 @@ export type ProjectHistoryEntry = {
 type AssignmentsStore = {
   assignments: Assignment[];
   currentEmployeeId: number;
-  finalize: (request: FinalizeRequest) => void;
-  respond: (id: number, status: AssignmentStatus, reason?: string) => void;
-  endProject: (projectId: number) => void;
+  /** The latest load from the server failed. */
+  loadFailed: boolean;
+  finalize: AssignmentActions["invite"];
+  respond: AssignmentActions["respond"];
   activeProjectsOf: (employeeId: number) => Project[];
   historyOf: (employeeId: number) => ProjectHistoryEntry[];
   getNotifications: (role: UserRole) => AppNotification[];
@@ -48,99 +62,62 @@ type AssignmentsStore = {
 
 const AssignmentsContext = createContext<AssignmentsStore | null>(null);
 
-const today = () => new Date().toISOString().slice(0, 10);
+// Answers older than this are history, not news, so the bell skips them.
+const NEWS_DAYS = 14;
 
-// Shared by the project page, the team and employee assignment views, the
-// profile history and the topbar bell, so a change on one screen shows up on
-// the others without a backend.
+// Assignments live on the backend. The project page, the team and employee
+// assignment views, the profile history and the bell all read this copy.
+// Nothing changes here until the backend has answered.
 export function AssignmentsProvider({
   initialAssignments,
   currentEmployeeId,
+  actions,
   children,
 }: {
-  initialAssignments: Assignment[];
+  /** Null when they couldn't be loaded. */
+  initialAssignments: Assignment[] | null;
   currentEmployeeId: number;
+  actions: AssignmentActions;
   children: ReactNode;
 }) {
-  const { projects, updateProject } = useProjects();
+  const router = useRouter();
+  const { projects } = useProjects();
   const { employees } = useEmployees();
-  const [assignments, setAssignments] = useState(initialAssignments);
+  const [assignments, setAssignments] = useState(initialAssignments ?? []);
   const [readKeys, setReadKeys] = useState<string[]>([]);
-  // Seeded responses and completions are old news; only notify about
-  // assignments that changed after the app loaded.
-  const [changedIds, setChangedIds] = useState<number[]>([]);
-  const markChanged = (ids: number[]) =>
-    setChangedIds((current) => [...new Set([...current, ...ids])]);
+  // A refresh brings the server's latest list; a failed one keeps ours.
+  const [fromServer, setFromServer] = useState(initialAssignments);
+  if (initialAssignments !== fromServer) {
+    setFromServer(initialAssignments);
+    if (initialAssignments) setAssignments(initialAssignments);
+  }
 
   const projectById = (id: number) => projects.find((p) => p.id === id);
 
-  function finalize({ projectId, requestedBy, invites }: FinalizeRequest) {
-    const requestedAt = today();
-    setAssignments((current) => {
-      const nextId = Math.max(0, ...current.map((item) => item.id)) + 1;
-      const created = invites.map((invite, index) => ({
-        id: nextId + index,
-        projectId,
-        employeeId: invite.employeeId,
-        status: "Pending" as const,
-        message: invite.message,
-        requestedBy,
-        requestedAt,
-      }));
-      return [...created, ...current];
-    });
+  // Reload after a change: it moves the project's counts and may move its
+  // status. Also reload when someone else got there first.
+  function settle<T>(result: ActionResult<T>, apply: (value: T) => void) {
+    if (result.ok) apply(result.value);
+    if (result.ok || isStale(result)) router.refresh();
+    return result;
   }
 
-  function respond(id: number, status: AssignmentStatus, reason?: string) {
-    const next = assignments.map((item) =>
-      item.id === id
-        ? {
-            ...item,
-            status,
-            respondedAt:
-              status === "Pending" ? undefined : new Date().toISOString(),
-            declineReason:
-              status === "Declined" ? reason?.trim() || undefined : undefined,
-          }
-        : item,
+  async function finalize(projectId: number, invites: InviteInput[]) {
+    return settle(await actions.invite(projectId, invites), (created) =>
+      setAssignments((current) => [...created, ...current]),
     );
-    setAssignments(next);
-    markChanged([id]);
-
-    // A project is staffed once enough people have accepted.
-    const changed = next.find((item) => item.id === id);
-    const project = projectById(changed?.projectId ?? -1);
-    if (!project || project.status === "Completed") return;
-    const accepted = next.filter(
-      (item) => item.projectId === project.id && item.status === "Accepted",
-    ).length;
-    if (accepted >= project.teamSize && project.status !== "Staffed") {
-      updateProject(project.id, { status: "Staffed" });
-    } else if (accepted < project.teamSize && project.status === "Staffed") {
-      updateProject(project.id, { status: "Matching" });
-    }
   }
 
-  // Ending is final: members keep the project in their history and any
-  // request nobody answered is withdrawn.
-  function endProject(projectId: number) {
-    const endedAt = today();
-    markChanged(
-      assignments
-        .filter((item) => item.projectId === projectId)
-        .map((item) => item.id),
+  async function respond(
+    id: number,
+    answer: AssignmentAnswer,
+    reason?: string,
+  ) {
+    return settle(await actions.respond(id, answer, reason), (saved) =>
+      setAssignments((current) =>
+        current.map((item) => (item.id === saved.id ? saved : item)),
+      ),
     );
-    setAssignments((current) =>
-      current.map((item) => {
-        if (item.projectId !== projectId) return item;
-        if (item.status === "Accepted") {
-          return { ...item, status: "Completed", completedAt: endedAt };
-        }
-        if (item.status === "Pending") return { ...item, status: "Cancelled" };
-        return item;
-      }),
-    );
-    updateProject(projectId, { status: "Completed", endedAt });
   }
 
   function activeProjectsOf(employeeId: number) {
@@ -164,8 +141,8 @@ export function AssignmentsProvider({
           ? [
               {
                 project,
-                joinedAt: (item.respondedAt ?? item.requestedAt).slice(0, 10),
-                endedAt: item.completedAt ?? project.endedAt ?? "",
+                joinedAt: item.respondedAt ?? item.requestedAt,
+                endedAt: project.endedAt ?? item.completedAt ?? "",
               },
             ]
           : [];
@@ -174,6 +151,9 @@ export function AssignmentsProvider({
   }
 
   function getNotifications(role: UserRole): AppNotification[] {
+    const since = Date.now() - NEWS_DAYS * 24 * 60 * 60 * 1000;
+    const isNews = (at?: string) =>
+      at !== undefined && new Date(at).getTime() >= since;
     return assignments
       .flatMap((item): AppNotification[] => {
         const project = projectById(item.projectId);
@@ -183,17 +163,20 @@ export function AssignmentsProvider({
           key: `${role}:${item.id}:${item.status}`,
           projectId: project.id,
         };
-        const changed = changedIds.includes(item.id);
         const respondedNow =
-          changed && (item.status === "Accepted" || item.status === "Declined");
-        const completedNow = changed && item.status === "Completed";
+          isNews(item.respondedAt) &&
+          (item.status === "Accepted" || item.status === "Declined");
+        const completedNow =
+          item.status === "Completed" && isNews(item.completedAt);
         const response =
           item.status === "Accepted"
             ? "accepted"
             : `declined${item.declineReason ? ` (“${item.declineReason}”)` : ""}`;
 
-        if (role === "Employee") {
-          if (item.employeeId !== currentEmployeeId) return [];
+        // Invitations to the viewer; a lead can be invited too.
+        const mine = item.employeeId === currentEmployeeId;
+        if (role === "Employee" || (role === "Lead" && mine)) {
+          if (!mine) return [];
           if (item.status === "Pending") {
             return [
               {
@@ -209,7 +192,10 @@ export function AssignmentsProvider({
               {
                 ...base,
                 text: `${project.name} has ended and was added to your history`,
-                href: paths.myProfile,
+                href:
+                  role === "Lead"
+                    ? paths.employee(employee.id)
+                    : paths.myProfile,
                 at: item.completedAt ?? "",
               },
             ];
@@ -253,9 +239,9 @@ export function AssignmentsProvider({
       value={{
         assignments,
         currentEmployeeId,
+        loadFailed: initialAssignments === null,
         finalize,
         respond,
-        endProject,
         activeProjectsOf,
         historyOf,
         getNotifications,

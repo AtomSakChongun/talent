@@ -114,6 +114,8 @@ button {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  /* Keeps a gap above the account section when the sidebar is short */
+  margin-bottom: 18px;
 }
 .sidebar nav a {
   display: flex;
@@ -230,7 +232,8 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 18px;
+  /* Pinned to the bottom of the sidebar, under all the navigation */
+  margin-top: auto;
   padding: 17px 7px 0;
 }
 .sidebar-user > div:nth-child(2) {
@@ -5132,5 +5135,212 @@ main:focus-visible {
   }
   .level-choice button {
     min-height: 32px;
+  }
+}
+
+/* Project form: required skills. Each skill cell is the field itself; the
+   table isn't clipped so suggestions can open over its edge. */
+.required-skills {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+}
+.required-skills.invalid {
+  border-color: var(--red);
+}
+.required-skills table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+.required-skills th {
+  padding: 9px 12px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  text-align: left;
+}
+.required-skills th:first-child {
+  border-top-left-radius: 9px;
+}
+.required-skills th:last-child {
+  border-top-right-radius: 9px;
+}
+.required-skills td {
+  height: 48px;
+  padding: 0 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+  vertical-align: middle;
+}
+.required-skills .skill-number {
+  width: 44px;
+  padding-right: 0;
+  font-variant-numeric: tabular-nums;
+}
+.required-skills .skill-remove {
+  width: 52px;
+  padding: 0 8px;
+}
+.required-skills td.skill-cell {
+  padding: 0;
+}
+.skill-name {
+  position: relative;
+}
+.required-skills .skill-name input {
+  display: block;
+  height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-weight: 600;
+}
+.required-skills .skill-name input::placeholder {
+  font-weight: 400;
+}
+.required-skills tbody tr:hover .skill-name input:not(:focus) {
+  background: var(--surface-2);
+}
+.required-skills .skill-name input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -3px;
+}
+.required-skills .skill-name input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+.skill-name-list {
+  width: 100%;
+  min-width: min(260px, 100%);
+}
+.skill-name-list li span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.skill-name-list li[aria-selected="true"] {
+  font-weight: 500;
+}
+.skill-name-list li small {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+.skill-name-list li.custom {
+  font-weight: 600;
+}
+.skill-name-list li.custom span .icon {
+  display: inline;
+  vertical-align: -2px;
+}
+.skill-name-list li.custom:not(:first-child) {
+  box-shadow: 0 -1px 0 var(--line);
+}
+.required-skills td.skill-cell {
+  position: relative;
+}
+.required-skills .skill-cell:has(.skill-repeated) input {
+  padding-right: 120px;
+}
+.skill-repeated {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: var(--red);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.required-skills-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+}
+.required-skills-foot p {
+  margin: 0;
+  padding-right: 16px;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  text-align: right;
+}
+.required-skills-add {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 0 0 0 9px;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+.required-skills-add:hover {
+  background: var(--surface-2);
+}
+.required-skills-add:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 600px) {
+  .required-skills .skill-number {
+    display: none;
+  }
+  .required-skills .skill-remove {
+    padding: 0 4px;
+  }
+  .required-skills .managed-skill-remove {
+    width: 44px;
+    height: 44px;
+  }
+  /* Suggestions use the whole row, not just the narrow skill column */
+  .skill-name-list {
+    width: calc(100% + 52px);
+  }
+}
+
+/* Above the page when projects or assignments didn't load */
+.load-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--red-line);
+  border-radius: 10px;
+  background: var(--red-pale);
+  color: var(--ink);
+}
+.load-notice .icon {
+  flex: none;
+  color: var(--red);
+}
+.load-notice p {
+  flex: 1;
+  margin: 0;
+}
+.load-notice .button {
+  flex: none;
+}
+.coverage-tags {
+  margin-top: 14px;
+}
+@media (max-width: 600px) {
+  .load-notice {
+    flex-wrap: wrap;
+  }
+  .load-notice p {
+    flex-basis: calc(100% - 30px);
   }
 }

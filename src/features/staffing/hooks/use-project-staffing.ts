@@ -1,18 +1,22 @@
 "use client";
 
+import { useState } from "react";
 import { useAssignments } from "@/stores/assignments-store";
-import type { Employee, Person, Project } from "@/types/models";
+import type { Employee, Project } from "@/types/models";
+import {
+  currentAssignment,
+  isActiveAssignment,
+} from "@/utils/current-assignment";
+import { isStaffable } from "@/utils/staffable";
 import { useShortlist } from "../stores/shortlist-store";
 import type { CandidateState } from "../types";
 import { getMatch } from "../utils/get-match";
+import { inviteFailureText } from "../utils/invite-failure";
 
 // Everything a lead needs to staff one project: who is shortlisted,
 // confirmed or already asked, open seats, and finalize.
-export function useProjectStaffing(
-  project: Project,
-  employees: Employee[],
-  lead: Person,
-) {
+export function useProjectStaffing(project: Project, employees: Employee[]) {
+  const [sending, setSending] = useState(false);
   const shortlistStore = useShortlist();
   const { assignments, finalize, activeProjectsOf } = useAssignments();
 
@@ -22,12 +26,23 @@ export function useProjectStaffing(
     (item) => item.projectId === project.id,
   );
 
-  // Newest request first, so a re-invite replaces an older decline.
   const sentTo = (employeeId: number) =>
-    projectAssignments.find((item) => item.employeeId === employeeId);
-  const stateOf = (employeeId: number): CandidateState =>
-    sentTo(employeeId)?.status ??
-    (confirmedIds.includes(employeeId) ? "Confirmed" : "Shortlisted");
+    currentAssignment(assignments, project.id, employeeId);
+  // Someone who declined can be shortlisted again for a new request.
+  const stateOf = (employeeId: number): CandidateState => {
+    const sent = sentTo(employeeId)?.status;
+    const reinvited =
+      shortlist.includes(employeeId) &&
+      (sent === "Declined" || sent === "Cancelled");
+    if (sent && !reinvited) return sent;
+    return confirmedIds.includes(employeeId) ? "Confirmed" : "Shortlisted";
+  };
+  const canInvite = (employee: Employee) => {
+    const sent = sentTo(employee.id);
+    return (
+      isStaffable(employee) && !(sent && isActiveAssignment(sent.status))
+    );
+  };
   // Other projects this person is on right now.
   const otherProjectsOf = (employeeId: number) =>
     activeProjectsOf(employeeId).filter((item) => item.id !== project.id);
@@ -42,9 +57,13 @@ export function useProjectStaffing(
         .filter((item) => item.status === status)
         .map((item) => item.employeeId),
     );
-  const candidates = byIds(shortlist);
+  // People on the shortlist, plus everyone already asked.
+  const candidates = byIds([
+    ...shortlist,
+    ...projectAssignments.map((item) => item.employeeId),
+  ]);
   const confirmed = candidates.filter(
-    (employee) => stateOf(employee.id) === "Confirmed",
+    (employee) => stateOf(employee.id) === "Confirmed" && canInvite(employee),
   );
   const accepted = withStatus("Accepted");
   const pending = withStatus("Pending");
@@ -54,28 +73,50 @@ export function useProjectStaffing(
     project.teamSize - accepted.length - pending.length - confirmed.length,
   );
 
-  // Sends requests to everyone confirmed and returns their names.
-  function finalizeConfirmed() {
-    if (!confirmed.length) return [];
-    finalize({
-      projectId: project.id,
-      requestedBy: lead,
-      invites: confirmed.map((employee) => {
-        const { matched } = matchOf(employee);
-        const skills = matched.length ? matched.join(", ") : employee.role;
-        return {
-          employeeId: employee.id,
-          message: `Your ${skills} experience is a strong fit for ${project.name}.`,
-        };
-      }),
-    });
-    shortlistStore.clearConfirmed(project.id);
-    return confirmed.map((employee) => employee.name);
+  // Sends one request for everyone confirmed. The shortlist is only cleared
+  // once the backend has accepted all of them.
+  async function finalizeConfirmed(): Promise<
+    { ok: true; names: string[] } | { ok: false; message: string } | null
+  > {
+    if (!confirmed.length || sending) return null;
+    const people = confirmed.map(({ id, name }) => ({ id, name }));
+    setSending(true);
+    try {
+      const result = await finalize(
+        project.id,
+        confirmed.map((employee) => {
+          const { matched, score } = matchOf(employee);
+          const skills = matched.length ? matched.join(", ") : employee.role;
+          return {
+            employeeId: employee.id,
+            message: `Your ${skills} experience is a strong fit for ${project.name}.`,
+            matchScore: score,
+          };
+        }),
+      );
+      if (!result.ok) {
+        return { ok: false, message: inviteFailureText(result, people) };
+      }
+      shortlistStore.clearSent(
+        project.id,
+        people.map((person) => person.id),
+      );
+      return { ok: true, names: people.map((person) => person.name) };
+    } catch {
+      return {
+        ok: false,
+        message: "Can’t reach the server. Try again shortly.",
+      };
+    } finally {
+      setSending(false);
+    }
   }
 
   return {
     shortlist,
     candidates,
+    sending,
+    canInvite,
     confirmed,
     accepted,
     pending,

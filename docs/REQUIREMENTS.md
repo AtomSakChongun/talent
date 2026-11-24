@@ -38,6 +38,7 @@
 | ตอบรับ / ปฏิเสธคำเชิญเข้าโปรเจกต์                |    ✅    |    ✅     |   ✅    |
 | ดู Dashboard ภาพรวมทั้งองค์กร                   |    ❌    | ทีมตัวเอง  |   ✅    |
 | ดูว่าใครทำโปรเจกต์อะไรอยู่ (Team Assignments)    |  ของตัวเอง | ทีมตัวเอง (รวมตัวเอง) |   ทุกคน   |
+| แก้ไข / ลบโปรเจกต์ (ลบได้เมื่อยังไม่เคยเชิญใคร) |    ❌    |    ✅     |   ✅    |
 | สิ้นสุดโปรเจกต์ (End project)                     |    ❌    |    ✅     |   ✅    |
 
 - **Employee** — พนักงานทั่วไป เห็นเฉพาะ workspace ของตัวเอง (My Profile, My Assignments)
@@ -140,7 +141,7 @@
 |                      | การ์ดสรุปด้านบน: "Awaiting response" เพิ่มขึ้น                                                        |
 | **หลัง Accept**        | การ์ดเปลี่ยนเป็น *Accepted* • โปรเจกต์ขึ้นใน "Current projects" ทันที (ทั้ง My Assignments, My Profile, Team Assignments) |
 | **เมื่อ Lead จบโปรเจกต์** | แจ้งเตือน "X has ended and was added to your history" • โปรเจกต์ย้ายไป Project history ใน My Profile |
-| **หลัง Decline**       | การ์ดเปลี่ยนเป็น *Declined* • เปลี่ยนคำตอบได้ ("Change response") จนกว่า Lead จะปิดการคัดเลือก        |
+| **หลัง Decline**       | การ์ดเปลี่ยนเป็น *Declined* • เปลี่ยนคำตอบได้ ("Change response") จนกว่าโปรเจกต์จะจบ        |
 
 ### 5.3 Manager (หัวหน้าสายงานของพนักงาน)
 | หน้าจอ                 | สิ่งที่แสดง                                                                |
@@ -162,11 +163,12 @@
 | Edit Profile         | `/talent/[id]/edit`   | Manager (ทุกคน, ทุกช่อง) / ทุก role (ของตัวเอง: ชื่อ, ประสบการณ์, goal — ตำแหน่ง/Access role/ระดับ/Team Lead/อีเมล Manager เป็นคนตั้ง) | แก้ profile, ยืนยันก่อนทิ้งการแก้ไข |
 | Manage Skills        | `/talent/[id]/skills` | ทุก role (ของตัวเอง) / Lead, Manager (ของคนอื่น) | เพิ่ม/ลบ skill, ตั้งระดับ, ตั้งเป็น development goal |
 | Project Requirements | `/projects`           | Manager, Team Lead  | สร้างโปรเจกต์ (2 ขั้น: details, skills & team — ไม่มีวันที่) และดูรายการ |
+| Edit Project         | `/projects/[id]/edit` | Manager, Team Lead  | แก้รายละเอียดและ skill (ไม่ได้เมื่อ Completed) |
 | Project Detail       | `/projects/[id]`      | ทุก role (Employee ไม่เห็นคนแนะนำ) | รายละเอียดโปรเจกต์, skill ที่ทีมครอบคลุม/ยังขาด, คนแนะนำ, Shortlist → Confirm → Finalize, **End project** (Lead/Manager) |
 | Smart Matching       | `/matching`           | Manager, Team Lead  | จัดอันดับผู้สมัครพร้อมเหตุผล, เพิ่มเข้า shortlist             |
 | Team Assignments     | `/assignments`        | Manager (ทุกคน), Team Lead (ทีมตัวเองรวมตัวเอง) | ใครทำโปรเจกต์อะไรอยู่ตอนนี้, ใครว่าง, คำเชิญที่รอตอบ |
 | My Profile           | `/my-profile`         | Employee            | profile ของตัวเอง + Project history                      |
-| My Assignments       | `/my-assignments`     | Employee            | โปรเจกต์ที่รับอยู่, คำเชิญ, Accept/Decline                  |
+| My Assignments       | `/my-assignments`     | Employee, Team Lead | โปรเจกต์ที่รับอยู่, คำเชิญ, Accept/Decline                  |
 
 ---
 
@@ -184,20 +186,20 @@
 | ---------------------------------------- | ------------------------------------------------------------ |
 | UI ทุกหน้าในข้อ 6                          | ✅ ทำแล้ว (ตามดีไซน์ Figma)                                     |
 | Auto-matching + เหตุผล                    | ✅ ทำแล้ว (`get-match.ts`)                                     |
-| Shortlist / Confirm ใน Project detail      | ✅ ทำแล้ว (เก็บใน memory)                                       |
+| Shortlist / Confirm ใน Project detail | ✅ ทำแล้ว (เก็บใน memory จนกว่าจะ Finalize) |
 | Team Assignments (ใครทำอะไรอยู่)             | ✅ ทำแล้ว                                                     |
-| End project + Project history              | ✅ ทำแล้ว (`endProject`, `historyOf` ใน assignments-store)       |
-| Accept / Decline ใน My Assignments         | ✅ ทำแล้ว (เก็บใน memory, ผลกลับไปที่การ์ดฝั่ง Lead)                  |
-| ปุ่ม Finalize ส่งคำเชิญถึงพนักงานจริง          | ✅ ทำแล้ว (`src/stores/assignments-store.tsx`, เก็บใน memory)      |
-| ระบบแจ้งเตือน (กระดิ่ง)                      | ✅ ทำแล้ว แยกตาม role (ใน memory, ยังไม่มี push/email)              |
+| End project + Project history | ✅ `POST /projects/{id}/end` (`projects-store`), `historyOf` ใน assignments-store |
+| Accept / Decline ใน My Assignments | ✅ `PUT /assignments/{id}` เปลี่ยนคำตอบได้จนกว่าโปรเจกต์จะจบ |
+| ปุ่ม Finalize ส่งคำเชิญถึงพนักงานจริง | ✅ `POST /projects/{id}/assignments` ส่งทุกคนใน request เดียว |
+| ระบบแจ้งเตือน (กระดิ่ง) | ✅ สร้างจาก assignments ย้อนหลัง 14 วัน แยกตาม role (สถานะอ่านอยู่ใน memory, ยังไม่มี push/email) |
 | คำขอเพิ่มระดับ skill (Employee → Team Lead) | ✅ เรียก API จริง `/skill-requests` (GET/POST/PUT/DELETE) ผ่าน `features/employees/actions/skill-requests.ts` → `src/stores/skill-requests-store.tsx` — อนุมัติแล้ว backend อัปเดต proficiency ใน skill matrix ให้ |
 | Skill: แก้ระดับ/เพิ่ม/ลบ/verify แล้วบันทึกจริง   | ✅ ดึง skill ของแต่ละคนจาก `GET /skillmatrix/user/{id}` (`get-skill-profiles.ts`) และเพิ่ม skill ผ่าน `POST /skillmatrix` (`actions/add-skill.ts`) — แก้ระดับ/verify/development goal/ลบ ยังอยู่ใน memory (`skills-store`) |
 | เพิ่ม / แก้ไข profile พนักงาน                | ✅ เพิ่มพนักงานเรียก API จริง `POST /users/` (`features/employees/actions/create-user.ts`, Manager ตั้ง temporary password) แล้วเก็บใน `employees-store` ต่อ; dropdown ในฟอร์มดึงจาก `/dropdowns/*`; รายชื่อพนักงานดึงจาก `GET /users/` (`get-employees.ts`); แก้ไข profile เรียก `PUT /users/{id}` (`actions/update-user.ts`, คนที่แก้ของตัวเองเปลี่ยนได้เฉพาะช่องที่อนุญาต) — ปิดใช้งานพนักงานยังไม่ทำ |
 | แยกเมนู/สิทธิ์ตาม role                     | ✅ role มาจาก `role_id` ของ account ที่ login (1 Employee, 2 Team Leader, 3 Manager → `ROLE_BY_ID`) — ไม่มีตัวสลับ role (Demo) แล้ว |
 | Login / Authentication                   | ✅ เรียก API จริง `POST {API_BASE_URL}/users/login` (`features/auth/api/authenticate.ts`) → เก็บ access token ใน cookie httpOnly `tm_access_token` + session cookie ที่เซ็น HMAC (หมดอายุตาม `expires_in`), `src/proxy.ts` กันทุกหน้า, Log out ลบทั้งสอง cookie — role map จาก `role_id` ที่ `ROLE_BY_ID` (`src/config/auth.ts`) |
-| Backend + Database                       | ❌ ยังไม่ทำ (ใช้ `src/lib/mock-db.ts`)                           |
+| Backend + Database | ✅ Projects และ Assignments ใช้ API จริงแล้ว (`/projects`, `/assignments`) รวมแก้ไข/ลบโปรเจกต์; shortlist และสถานะอ่านแจ้งเตือนยังอยู่ใน memory |
 | Current projects หลัง Accept               | ✅ ทำแล้ว คำนวณจาก assignment ที่ Accepted (`activeProjectsOf`)    |
-| Project status เปลี่ยนเป็น Staffed อัตโนมัติ   | ✅ ทำแล้ว เมื่อ Accepted ครบ teamSize                             |
+| Project status เปลี่ยนเป็น Staffed อัตโนมัติ | ✅ server เป็นคนคำนวณ |
 
 ---
 
@@ -214,4 +216,5 @@
 - Team Lead เป็นสมาชิกในทีมของตัวเอง (Daniel Kim, `LEAD_ID = 7`) และรับโปรเจกต์ได้เหมือนพนักงาน
 - Mock มี Team Lead 2 คน: Daniel Kim (`LEAD_ID = 7`, ทีม Engineering) และ Sophia Bennett (`SOPHIA_ID = 8`, ทีม Product & Mobile: Sofia Patel, Ethan Brooks) และ Manager 1 คน: Olivia Hart (`MANAGER_ID = 9`)
 - Manager ไม่รับโปรเจกต์: ไม่อยู่ใน Smart Matching / คนแนะนำ / "Free for new work" (`src/utils/staffable.ts`)
+- Employee ได้จาก API เฉพาะ assignment ของตัวเอง จึงเห็นจำนวนคนในทีมแต่ไม่เห็นรายชื่อ
 - Employee ใช้หน้า My Assignments หน้าเดียว (คำเชิญ + โปรเจกต์ที่ทำอยู่)

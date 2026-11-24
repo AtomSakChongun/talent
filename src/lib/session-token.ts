@@ -77,6 +77,7 @@ export async function verifySession(
       title: payload.title,
       role: payload.role,
       employeeId: payload.employeeId,
+      expiresAt: payload.exp,
     };
   } catch {
     return null;

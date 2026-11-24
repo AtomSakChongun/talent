@@ -10,12 +10,15 @@ export function MatchCard({
   rank,
   requiredSkillCount,
   shortlisted,
+  sentLabel,
   onToggleShortlist,
 }: {
   match: Match;
   rank: number;
   requiredSkillCount: number;
   shortlisted: boolean;
+  /** Set when they already have an open request, so can't be added. */
+  sentLabel?: string;
   onToggleShortlist: () => void;
 }) {
   const { employee } = match;
@@ -76,8 +79,11 @@ export function MatchCard({
         className={`button ${shortlisted ? "selected-button" : "secondary"}`}
         onClick={onToggleShortlist}
         aria-pressed={shortlisted}
+        disabled={Boolean(sentLabel)}
       >
-        {shortlisted ? (
+        {sentLabel ? (
+          sentLabel
+        ) : shortlisted ? (
           <>
             <Icon name="check" />
             Shortlisted

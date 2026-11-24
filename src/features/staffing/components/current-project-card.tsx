@@ -16,8 +16,9 @@ export function CurrentProjectCard({
   joinedAt: string;
   teammates: Employee[];
 }) {
-  const filled = teammates.length + 1;
-  const open = Math.max(0, project.teamSize - filled);
+  // Employees don't receive teammates' assignments, so count from the project.
+  const open = Math.max(0, project.teamSize - project.acceptedCount);
+  const others = Math.max(0, project.acceptedCount - 1);
   const firstNames = teammates.map((person) => person.name.split(" ")[0]);
 
   return (
@@ -56,7 +57,9 @@ export function CurrentProjectCard({
           <span>
             {teammates.length
               ? `With ${new Intl.ListFormat("en", { type: "conjunction" }).format(firstNames)}`
-              : "Just you so far"}
+              : others
+                ? `With ${others} ${others === 1 ? "other person" : "other people"}`
+                : "Just you so far"}
           </span>
         </div>
         <span className="current-project-date">

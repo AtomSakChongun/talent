@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { SessionUser } from "@/types/models";
+import { LoadNotice } from "./load-notice";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 
@@ -65,6 +66,7 @@ export function AppShell({
           onOpenNav={() => setMobileNav(true)}
         />
         <main className="content" id="main-content" tabIndex={-1}>
+          <LoadNotice />
           {children}
         </main>
       </div>

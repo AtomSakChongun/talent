@@ -10,6 +10,7 @@ export const paths = {
   myAssignments: "/my-assignments",
   projects: "/projects",
   project: (id: number) => `/projects/${id}`,
+  editProject: (id: number) => `/projects/${id}/edit`,
   matching: "/matching",
   assignments: "/assignments",
 };

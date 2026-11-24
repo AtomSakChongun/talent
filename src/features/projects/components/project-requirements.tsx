@@ -6,19 +6,26 @@ import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { paths } from "@/config/paths";
 import { useProjects } from "@/stores/projects-store";
-import type { Project } from "@/types/models";
-import { ProjectForm } from "./project-form";
+import { useRole } from "@/stores/role-store";
+import { canManageProjects } from "@/utils/project-access";
+import { ProjectForm, type JobPosition } from "./project-form";
 import { ProjectList } from "./project-list";
 
-export function ProjectRequirements() {
+export function ProjectRequirements({
+  jobPositions,
+}: {
+  /** From the backend; null when they couldn't be loaded. */
+  jobPositions: JobPosition[] | null;
+}) {
   const router = useRouter();
-  const { projects, addProject, selectProject } = useProjects();
-  const [creating, setCreating] = useState(true);
-
-  function complete(project: Project) {
-    addProject(project);
-    router.push(paths.project(project.id));
-  }
+  const { role } = useRole();
+  const { projects, loadFailed, createProject, selectProject } = useProjects();
+  const [wantsCreate, setCreating] = useState(true);
+  // Next keeps this page mounted after navigating away, so start a fresh
+  // form once a project is created.
+  const [formKey, setFormKey] = useState(0);
+  const canManage = canManageProjects(role);
+  const creating = wantsCreate && canManage;
 
   return (
     <>
@@ -26,6 +33,7 @@ export function ProjectRequirements() {
         title="Project requirements"
         description="Define what success looks like, then let TalentMatch find the best people."
         action={
+          canManage &&
           !creating && (
             <button
               className="button primary"
@@ -39,12 +47,6 @@ export function ProjectRequirements() {
       />
       <div className="tabs">
         <button
-          className={creating ? "active" : ""}
-          onClick={() => setCreating(true)}
-        >
-          Create project
-        </button>
-        <button
           className={!creating ? "active" : ""}
           onClick={() => setCreating(false)}
         >
@@ -52,9 +54,31 @@ export function ProjectRequirements() {
         </button>
       </div>
       {creating ? (
-        <ProjectForm onSubmit={complete} />
-      ) : (
+        <ProjectForm
+          key={formKey}
+          jobPositions={jobPositions}
+          onSubmit={async (input) => {
+            const result = await createProject(input);
+            if (result.ok) {
+              setFormKey((key) => key + 1);
+              router.push(paths.project(result.value.id));
+            }
+            return result;
+          }}
+        />
+      ) : projects.length ? (
         <ProjectList projects={projects} onSelect={selectProject} />
+      ) : (
+        // A failed load is explained above the page, with a retry.
+        !loadFailed && (
+          <div className="card empty-state">
+            <div className="empty-icon">
+              <Icon name="briefcase" />
+            </div>
+            <h2>No projects yet</h2>
+            <p>Projects show up here once a team lead creates one.</p>
+          </div>
+        )
       )}
     </>
   );

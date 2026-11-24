@@ -1,53 +1,109 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { createContext, useContext, useState, type ReactNode } from "react";
-import type { Project } from "@/types/models";
+import type { ActionResult } from "@/types/action-result";
+import type { Project, ProjectInput } from "@/types/models";
+import { isStale } from "@/utils/action-failure";
+
+/**
+ * Server calls, passed in by the app so this shared store doesn't import a
+ * feature.
+ */
+export type ProjectActions = {
+  create: (input: ProjectInput) => Promise<ActionResult<Project>>;
+  update: (id: number, input: ProjectInput) => Promise<ActionResult<Project>>;
+  remove: (id: number) => Promise<ActionResult>;
+  end: (id: number) => Promise<ActionResult<Project>>;
+};
 
 type ProjectsStore = {
   projects: Project[];
-  selectedProject: Project;
-  addProject: (project: Project) => void;
+  /** The latest load from the server failed. */
+  loadFailed: boolean;
+  /** Undefined while there are no projects. */
+  selectedProject: Project | undefined;
   selectProject: (id: number) => void;
-  updateProject: (id: number, changes: Partial<Project>) => void;
+  createProject: (input: ProjectInput) => Promise<ActionResult<Project>>;
+  updateProject: (
+    id: number,
+    input: ProjectInput,
+  ) => Promise<ActionResult<Project>>;
+  deleteProject: (id: number) => Promise<ActionResult>;
+  endProject: (id: number) => Promise<ActionResult<Project>>;
 };
 
 const ProjectsContext = createContext<ProjectsStore | null>(null);
 
-// Client-side project list so projects created in the form show up in
-// matching and assignments without a backend.
+// Projects live on the backend; this holds the latest copy and keeps every
+// screen in step. Nothing changes here until the backend has answered.
 export function ProjectsProvider({
   initialProjects,
+  actions,
   children,
 }: {
-  initialProjects: Project[];
+  /** Null when they couldn't be loaded. */
+  initialProjects: Project[] | null;
+  actions: ProjectActions;
   children: ReactNode;
 }) {
-  const [projects, setProjects] = useState(initialProjects);
-  const [selectedId, setSelectedId] = useState(initialProjects[0]?.id);
+  const router = useRouter();
+  const [projects, setProjects] = useState(initialProjects ?? []);
+  const [selectedId, setSelectedId] = useState(initialProjects?.[0]?.id);
+  // A refresh brings the server's latest list; a failed one keeps ours.
+  const [fromServer, setFromServer] = useState(initialProjects);
+  if (initialProjects !== fromServer) {
+    setFromServer(initialProjects);
+    if (initialProjects) setProjects(initialProjects);
+  }
   const selectedProject =
     projects.find((project) => project.id === selectedId) ?? projects[0];
 
-  function addProject(project: Project) {
-    setProjects((current) => [project, ...current]);
-    setSelectedId(project.id);
+  // Apply the answer, then reload what it changed elsewhere (assignments,
+  // counts). Also reload when someone else got there first.
+  function settle<T>(result: ActionResult<T>, apply: (value: T) => void) {
+    if (result.ok) apply(result.value);
+    if (result.ok || isStale(result)) router.refresh();
+    return result;
   }
 
-  function updateProject(id: number, changes: Partial<Project>) {
+  const replace = (project: Project) =>
     setProjects((current) =>
-      current.map((project) =>
-        project.id === id ? { ...project, ...changes } : project,
-      ),
+      current.map((item) => (item.id === project.id ? project : item)),
     );
+
+  async function createProject(input: ProjectInput) {
+    return settle(await actions.create(input), (project) => {
+      setProjects((current) => [project, ...current]);
+      setSelectedId(project.id);
+    });
+  }
+
+  async function updateProject(id: number, input: ProjectInput) {
+    return settle(await actions.update(id, input), replace);
+  }
+
+  async function deleteProject(id: number) {
+    return settle(await actions.remove(id), () =>
+      setProjects((current) => current.filter((item) => item.id !== id)),
+    );
+  }
+
+  async function endProject(id: number) {
+    return settle(await actions.end(id), replace);
   }
 
   return (
     <ProjectsContext.Provider
       value={{
         projects,
+        loadFailed: initialProjects === null,
         selectedProject,
-        addProject,
         selectProject: setSelectedId,
+        createProject,
         updateProject,
+        deleteProject,
+        endProject,
       }}
     >
       {children}

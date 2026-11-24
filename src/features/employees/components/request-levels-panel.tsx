@@ -236,7 +236,7 @@ export function RequestLevelsPanel({
                   <b>{request.to}</b>
                   <small>
                     {" "}
-                    · sent {formatDate(request.requestedAt.slice(0, 10))}
+                    · sent {formatDate(request.requestedAt)}
                   </small>
                 </span>
                 <button

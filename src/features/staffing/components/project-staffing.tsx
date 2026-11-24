@@ -11,7 +11,8 @@ import { useEmployees } from "@/stores/employees-store";
 import { useProjects } from "@/stores/projects-store";
 import { useRole } from "@/stores/role-store";
 import { useSkilledEmployees } from "@/stores/skills-store";
-import type { Person, Project } from "@/types/models";
+import type { Project } from "@/types/models";
+import { canChangeProject, canManageProjects } from "@/utils/project-access";
 import { isStaffable } from "@/utils/staffable";
 import { useProjectStaffing } from "../hooks/use-project-staffing";
 import { formatNames } from "../utils/format-names";
@@ -24,27 +25,33 @@ import { ScoreLegend } from "./score-breakdown";
 
 export function ProjectStaffing({
   projectId,
-  lead,
+  loaded,
 }: {
   projectId: number;
-  lead: Person;
+  /** The server's copy, for a project the list doesn't have yet. */
+  loaded?: Project;
 }) {
   const { projects } = useProjects();
-  const project = projects.find((item) => item.id === projectId);
+  const project = projects.find((item) => item.id === projectId) ?? loaded;
   if (!project) return null;
-  return <Staffing project={project} lead={lead} />;
+  return <Staffing project={project} />;
 }
 
-function Staffing({ project, lead }: { project: Project; lead: Person }) {
+function Staffing({ project }: { project: Project }) {
   const employees = useSkilledEmployees(useEmployees().employees);
   const { role } = useRole();
   const { selectProject } = useProjects();
-  const staffing = useProjectStaffing(project, employees, lead);
-  const [toast, setToast] = useState<string | null>(null);
+  const staffing = useProjectStaffing(project, employees);
+  const [toast, setToast] = useState<{
+    text: string;
+    tone: "success" | "error";
+  } | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
   const ended = project.status === "Completed";
   const staffed = project.status === "Staffed";
-  const canStaff = role !== "Employee" && !ended;
+  const canStaff = canChangeProject(role, project);
+  // Employees only receive their own assignments, not the whole team's.
+  const teamKnown = canManageProjects(role);
 
   // Rank stays global so "Best match" only marks the overall top candidate.
   const recommendations = employees
@@ -60,11 +67,16 @@ function Staffing({ project, lead }: { project: Project; lead: Person }) {
 
   const recommendedPager = usePagination(recommendations);
 
-  function handleFinalize() {
-    const names = staffing.finalizeConfirmed();
-    if (!names.length) return;
+  async function handleFinalize() {
+    const result = await staffing.finalizeConfirmed();
+    if (!result) return;
     setToast(
-      `Assignment request sent to ${formatNames(names)}. You'll be notified when they respond.`,
+      result.ok
+        ? {
+            tone: "success",
+            text: `Assignment request sent to ${formatNames(result.names)}. You'll be notified when they respond.`,
+          }
+        : { tone: "error", text: result.message },
     );
   }
 
@@ -73,6 +85,7 @@ function Staffing({ project, lead }: { project: Project; lead: Person }) {
       <div className="project-detail-main">
         <RequirementCoverage
           project={project}
+          teamKnown={teamKnown}
           committed={ended ? staffing.completed : staffing.accepted}
           planned={ended ? [] : [...staffing.pending, ...staffing.confirmed]}
           recommended={
@@ -93,7 +106,7 @@ function Staffing({ project, lead }: { project: Project; lead: Person }) {
                   </p>
                 </div>
                 <span className="status matching">
-                  {staffing.candidates.length} shortlisted
+                  {staffing.shortlist.length} shortlisted
                 </span>
               </div>
               {staffing.candidates.length ? (
@@ -111,6 +124,9 @@ function Staffing({ project, lead }: { project: Project; lead: Person }) {
                       canConfirm={
                         state === "Confirmed" || staffing.openSeats > 0
                       }
+                      onInviteAgain={() =>
+                        staffing.toggleShortlist(employee.id)
+                      }
                       onRemove={() => staffing.remove(employee.id)}
                       onToggleConfirm={() =>
                         staffing.toggleConfirmed(employee.id)
@@ -127,9 +143,15 @@ function Staffing({ project, lead }: { project: Project; lead: Person }) {
               {staffing.confirmed.length > 0 && (
                 <div className="finalize-inline">
                   <p>{staffing.confirmed.length} confirmed, ready to send</p>
-                  <button className="button primary" onClick={handleFinalize}>
-                    Finalize {staffing.confirmed.length} assignment
-                    {staffing.confirmed.length === 1 ? "" : "s"}
+                  <button
+                    className="button primary"
+                    onClick={handleFinalize}
+                    disabled={staffing.sending}
+                    aria-busy={staffing.sending}
+                  >
+                    {staffing.sending
+                      ? "Sending…"
+                      : `Finalize ${staffing.confirmed.length} assignment${staffing.confirmed.length === 1 ? "" : "s"}`}
                   </button>
                 </div>
               )}
@@ -197,16 +219,22 @@ function Staffing({ project, lead }: { project: Project; lead: Person }) {
           accepted={staffing.accepted}
           pending={staffing.pending}
           confirmed={staffing.confirmed}
+          sending={staffing.sending}
           onFinalize={handleFinalize}
         />
       ) : (
         <ProjectTeam
           project={project}
+          teamKnown={teamKnown}
           accepted={ended ? staffing.completed : staffing.accepted}
           pending={ended ? [] : staffing.pending}
         />
       )}
-      <Toast message={toast} onDismiss={dismissToast} />
+      <Toast
+        message={toast?.text ?? null}
+        tone={toast?.tone}
+        onDismiss={dismissToast}
+      />
     </div>
   );
 }

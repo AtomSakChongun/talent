@@ -8,12 +8,15 @@ export function DecisionPanel({
   accepted,
   pending,
   confirmed,
+  sending,
   onFinalize,
 }: {
   project: Project;
   accepted: Employee[];
   pending: Employee[];
   confirmed: Employee[];
+  /** A request is on its way. */
+  sending: boolean;
   onFinalize: () => void;
 }) {
   const filled = accepted.length + pending.length + confirmed.length;
@@ -78,11 +81,18 @@ export function DecisionPanel({
       </div>
       <button
         className="button primary full"
-        disabled={!confirmed.length}
+        disabled={!confirmed.length || sending}
+        aria-busy={sending}
         onClick={onFinalize}
       >
-        Finalize {confirmed.length || ""} assignment
-        {confirmed.length === 1 ? "" : "s"}
+        {sending ? (
+          "Sending…"
+        ) : (
+          <>
+            Finalize {confirmed.length || ""} assignment
+            {confirmed.length === 1 ? "" : "s"}
+          </>
+        )}
       </button>
       <SoonButton className="button text-only full">
         Save and finish later

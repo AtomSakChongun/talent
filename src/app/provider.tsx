@@ -6,11 +6,24 @@ import {
   requestRaiseAction,
   reviewSkillRequestAction,
 } from "@/features/employees/actions/skill-requests";
+import {
+  createProjectAction,
+  deleteProjectAction,
+  endProjectAction,
+  updateProjectAction,
+} from "@/features/projects/actions/projects";
+import {
+  inviteAction,
+  respondAction,
+} from "@/features/staffing/actions/assignments";
 import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 import { ShortlistProvider } from "@/features/staffing/stores/shortlist-store";
-import { AssignmentsProvider } from "@/stores/assignments-store";
+import {
+  AssignmentsProvider,
+  type AssignmentActions,
+} from "@/stores/assignments-store";
 import { EmployeesProvider } from "@/stores/employees-store";
-import { ProjectsProvider } from "@/stores/projects-store";
+import { ProjectsProvider, type ProjectActions } from "@/stores/projects-store";
 import { RoleProvider } from "@/stores/role-store";
 import {
   SkillRequestsProvider,
@@ -33,6 +46,18 @@ const SKILL_REQUEST_ACTIONS: SkillRequestActions = {
   cancel: cancelSkillRequestAction,
 };
 
+const PROJECT_ACTIONS: ProjectActions = {
+  create: createProjectAction,
+  update: updateProjectAction,
+  remove: deleteProjectAction,
+  end: endProjectAction,
+};
+
+const ASSIGNMENT_ACTIONS: AssignmentActions = {
+  invite: inviteAction,
+  respond: respondAction,
+};
+
 export function AppProvider({
   user,
   initialProjects,
@@ -44,8 +69,8 @@ export function AppProvider({
   children,
 }: {
   user: SessionUser;
-  initialProjects: Project[];
-  initialAssignments: Assignment[];
+  initialProjects: Project[] | null;
+  initialAssignments: Assignment[] | null;
   initialSkills: Record<number, EmployeeSkill[]>;
   initialEmployees: Employee[];
   initialSkillRequests: SkillRequest[];
@@ -55,11 +80,15 @@ export function AppProvider({
   useRefreshOnFocus();
   return (
     <RoleProvider initialRole={user.role}>
-      <ProjectsProvider initialProjects={initialProjects}>
+      <ProjectsProvider
+        initialProjects={initialProjects}
+        actions={PROJECT_ACTIONS}
+      >
         <EmployeesProvider initialEmployees={initialEmployees}>
           <AssignmentsProvider
             initialAssignments={initialAssignments}
             currentEmployeeId={currentEmployeeId}
+            actions={ASSIGNMENT_ACTIONS}
           >
             <SkillsProvider initialSkills={initialSkills}>
               <SkillRequestsProvider

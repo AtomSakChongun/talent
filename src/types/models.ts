@@ -49,11 +49,30 @@ export type Project = {
   description: string;
   skills: string[];
   teamSize: number;
+  /** Primary role: the job position's name. */
   role: string;
+  jobPositionId: number;
+  /** Decided by the backend; never worked out here. */
   status: ProjectStatus;
   priority: ProjectPriority;
+  ownerId: number;
+  /** Zero once the project ends: accepted people become completed. */
+  acceptedCount: number;
+  pendingCount: number;
   endedAt?: string;
 };
+
+/** What a lead fills in; everything else on a project is the backend's. */
+export type ProjectInput = Pick<
+  Project,
+  | "name"
+  | "client"
+  | "description"
+  | "skills"
+  | "jobPositionId"
+  | "teamSize"
+  | "priority"
+>;
 
 export type Person = Pick<Employee, "name" | "initials" | "color">;
 
@@ -69,6 +88,8 @@ export type Assignment = {
   employeeId: number;
   status: AssignmentStatus;
   message: string;
+  /** Match score when the person was invited. */
+  matchScore: number | null;
   requestedBy: Person;
   requestedAt: string;
   respondedAt?: string;
@@ -76,6 +97,18 @@ export type Assignment = {
   declineReason?: string;
   completedAt?: string;
 };
+
+export type InviteInput = {
+  employeeId: number;
+  message: string;
+  matchScore: number;
+};
+
+/** An employee's answer; Pending clears it so they can choose again. */
+export type AssignmentAnswer = Extract<
+  AssignmentStatus,
+  "Accepted" | "Declined" | "Pending"
+>;
 
 export type SkillLevel = "Beginner" | "Intermediate" | "Advanced" | "Expert";
 
@@ -123,4 +156,6 @@ export type SessionUser = {
   title: string;
   role: UserRole;
   employeeId: number | null;
+  /** When this sign-in ends (epoch seconds); differs between sign-ins. */
+  expiresAt?: number;
 };

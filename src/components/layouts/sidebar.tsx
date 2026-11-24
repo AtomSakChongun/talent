@@ -24,6 +24,12 @@ const managerNav: NavItem[] = [
   },
 ];
 
+// A team lead is also on their own team, so they can be invited too.
+const leadNav: NavItem[] = [
+  ...managerNav,
+  { href: paths.myAssignments, label: "My Assignments", icon: "briefcase" },
+];
+
 const employeeNav: NavItem[] = [
   { href: paths.myProfile, label: "My Profile", icon: "users" },
   { href: paths.myAssignments, label: "My Assignments", icon: "clipboard" },
@@ -53,16 +59,17 @@ export function Sidebar({
   const pathname = usePathname();
   const { role } = useRole();
   const { assignments, currentEmployeeId } = useAssignments();
-  const navItems = role === "Employee" ? employeeNav : managerNav;
-  // Requests still waiting on an employee: the lead's queue, or the
-  // employee's own invitations.
-  const awaiting = assignments.filter(
-    (item) =>
-      item.status === "Pending" &&
-      (role !== "Employee" || item.employeeId === currentEmployeeId),
-  ).length;
-  const badgeFor = (href: string) =>
-    href === paths.assignments || href === paths.myAssignments ? awaiting : 0;
+  const navItems =
+    role === "Employee" ? employeeNav : role === "Lead" ? leadNav : managerNav;
+  // Requests still waiting on an answer: everyone's, or just the viewer's.
+  const pending = assignments.filter((item) => item.status === "Pending");
+  const badgeFor = (href: string) => {
+    if (href === paths.assignments) return pending.length;
+    if (href === paths.myAssignments)
+      return pending.filter((item) => item.employeeId === currentEmployeeId)
+        .length;
+    return 0;
+  };
 
   return (
     <aside

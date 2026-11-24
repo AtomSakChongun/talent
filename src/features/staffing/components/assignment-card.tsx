@@ -28,6 +28,7 @@ export function AssignmentCard({
   declineReason,
   canConfirm,
   onRemove,
+  onInviteAgain,
   onToggleConfirm,
 }: {
   match: Match;
@@ -36,6 +37,8 @@ export function AssignmentCard({
   declineReason?: string;
   canConfirm: boolean;
   onRemove: () => void;
+  /** Put someone who declined back on the shortlist. */
+  onInviteAgain: () => void;
   onToggleConfirm: () => void;
 }) {
   const { employee } = match;
@@ -55,7 +58,7 @@ export function AssignmentCard({
             <Tag key={skill}>{skill}</Tag>
           ))}
         </div>
-        {state === "Declined" && declineReason && (
+        {declineReason && (
           <p className="decline-reason">“{declineReason}”</p>
         )}
       </div>
@@ -76,11 +79,11 @@ export function AssignmentCard({
             </span>
             {state === "Declined" && (
               <button
-                className="icon-button danger"
-                aria-label={`Remove ${employee.name} from shortlist`}
-                onClick={onRemove}
+                className="button secondary"
+                aria-label={`Invite ${employee.name} again`}
+                onClick={onInviteAgain}
               >
-                <Icon name="close" />
+                Invite again
               </button>
             )}
           </>

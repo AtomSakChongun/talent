@@ -13,6 +13,7 @@ import { useEmployees } from "@/stores/employees-store";
 import { useAssignments } from "@/stores/assignments-store";
 import { useProjects } from "@/stores/projects-store";
 import { useSkilledEmployees } from "@/stores/skills-store";
+import { currentAssignment } from "@/utils/current-assignment";
 import { isStaffable } from "@/utils/staffable";
 import { useShortlist } from "../stores/shortlist-store";
 import { getMatch } from "../utils/get-match";
@@ -22,12 +23,12 @@ import { ScoreLegend } from "./score-breakdown";
 export function SmartMatching() {
   const employees = useSkilledEmployees(useEmployees().employees);
   const { projects, selectedProject, selectProject } = useProjects();
-  const { activeProjectsOf } = useAssignments();
+  const { assignments, activeProjectsOf } = useAssignments();
   const { getShortlist, toggle } = useShortlist();
   // Ended projects can't take new people.
   const openProjects = projects.filter((item) => item.status !== "Completed");
   const project =
-    openProjects.find((item) => item.id === selectedProject.id) ??
+    openProjects.find((item) => item.id === selectedProject?.id) ??
     openProjects[0];
   const matches = project
     ? employees
@@ -61,6 +62,15 @@ export function SmartMatching() {
   }
 
   const shortlist = getShortlist(project.id);
+  const sentLabelOf = (employeeId: number) => {
+    const status = currentAssignment(
+      assignments,
+      project.id,
+      employeeId,
+    )?.status;
+    if (status === "Pending") return "Awaiting response";
+    return status === "Accepted" ? "Joined" : undefined;
+  };
 
   return (
     <>
@@ -121,6 +131,7 @@ export function SmartMatching() {
             rank={pager.offset + index + 1}
             requiredSkillCount={project.skills.length}
             shortlisted={shortlist.includes(match.employee.id)}
+            sentLabel={sentLabelOf(match.employee.id)}
             onToggleShortlist={() => toggle(project.id, match.employee.id)}
           />
         ))}

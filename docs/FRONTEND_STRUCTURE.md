@@ -109,10 +109,11 @@ stores ของ feature) ต้องอยู่ใน `app/` เพราะ�
 | `/talent/[id]/skills`   | Manage skills           | `employees`  |
 | `/my-profile`           | My profile (Employee)   | `employees`  |
 | `/projects`             | Project requirements    | `projects`   |
+| `/projects/[id]/edit`   | Edit project (Manager, Team Lead) | `projects`   |
 | `/projects/[id]`        | Project detail + recommendations | `projects` (brief) + `staffing` (coverage, shortlist, recommended) |
 | `/matching`             | Smart matching          | `staffing`   |
 | `/assignments`          | Team assignments (ใครทำอะไรอยู่) | `staffing` |
-| `/my-assignments`       | My assignments (Employee) | `staffing` |
+| `/my-assignments`       | My assignments (Employee, Team Lead) | `staffing` |
 
 หน้าที่ต้อง login อยู่ใน route group **`src/app/(app)/`** (layout มี sidebar + อ่าน session) ส่วน `/login` อยู่นอก group
 การยืนยันตัวตน: `src/proxy.ts` (ตรวจ cookie แบบ optimistic) → `src/lib/session.ts` (อ่าน/สร้าง/ลบ session ฝั่ง server) →
@@ -145,9 +146,8 @@ export async function getEmployee(id: number): Promise<Employee | undefined> {
 }
 ```
 
-> **ตอนนี้ยังไม่มี backend** ข้อมูลทั้งหมดมาจาก `src/lib/mock-db.ts` และ component/page
-> **ห้าม import `mock-db` ตรงๆ** ต้องผ่านฟังก์ชันใน `features/*/api/` เท่านั้น
-> เมื่อมี backend จริงให้แก้แค่ไฟล์ใน `api/` แล้วเรียกผ่าน `apiFetch` ใน `src/lib/api-client.ts` (base URL จาก env `API_BASE_URL`, ค่าเริ่มต้น `http://localhost:8000`, แนบ `Authorization: Bearer` จาก cookie ให้อัตโนมัติ) — ตอนนี้ login ใช้ API จริงแล้ว
+> ข้อมูลมาจาก backend จริง component/page เรียกผ่านฟังก์ชันใน `features/*/api/` เท่านั้น และแปลง snake_case ในไฟล์ `*-response.ts` ที่เดียว
+> ทุกไฟล์ใน `api/` เรียกผ่าน `apiFetch` ใน `src/lib/api-client.ts` (base URL จาก env `API_BASE_URL`, ค่าเริ่มต้น `http://localhost:8000`, แนบ `Authorization: Bearer` จาก cookie ให้อัตโนมัติ)
 > ยังไม่ได้ติดตั้งไลบรารี data fetching (เช่น TanStack Query) ถ้าจะเพิ่ม ให้ตกลงกันก่อนแล้วอัปเดตไฟล์นี้
 
 ### Types ของ entity หลัก
@@ -163,13 +163,18 @@ export async function getEmployee(id: number): Promise<Employee | undefined> {
 - `src/stores/skill-requests-store.tsx` — คำขอเพิ่มระดับ skill ของ Employee ที่รอ Team Lead อนุมัติ (`requestRaise`, `approve`, `decline`, `pendingForReviewer`)
   ใช้ร่วมกันระหว่าง Manage skills, Team Assignments และกระดิ่ง; อนุมัติแล้วอัปเดต `skills-store` ให้เอง
   ข้อมูลเริ่มต้นโหลดใน layout (`getSkillRequests`) และการเรียก API ส่งเข้ามาเป็น prop `actions` จาก `src/app/provider.tsx` (store เป็น shared จึง import server action ของ feature ตรงๆ ไม่ได้)
-- `src/stores/projects-store.tsx` — รายการโปรเจกต์ + โปรเจกต์ที่เลือกอยู่ (ใช้ทั้ง `projects` และ `staffing`)
+- `src/stores/projects-store.tsx` — รายการโปรเจกต์ + โปรเจกต์ที่เลือกอยู่ (ใช้ทั้ง `projects` และ `staffing`); สร้าง/แก้/ลบ/End ผ่าน API (prop `actions`) แล้ว `router.refresh()` — สถานะโปรเจกต์มาจาก server ห้ามคำนวณเอง
 - `src/stores/assignments-store.tsx` — assignment ที่ Lead ส่งแล้ว (Pending/Accepted/Declined) + การแจ้งเตือนแยกตาม role
   ใช้ร่วมกันระหว่าง Assignment Workflow, My Assignments และกระดิ่งใน topbar (เป็น shared เพราะ layout ใช้ด้วย)
-  โปรเจกต์ที่คนหนึ่งทำอยู่ใช้ `activeProjectsOf(id)` และประวัติใช้ `historyOf(id)` จาก store นี้เท่านั้น (ห้ามคำนวณเอง); จบโปรเจกต์ด้วย `endProject(id)`
+  โปรเจกต์ที่คนหนึ่งทำอยู่ใช้ `activeProjectsOf(id)` และประวัติใช้ `historyOf(id)` จาก store นี้เท่านั้น (ห้ามคำนวณเอง); จบโปรเจกต์ด้วย `endProject(id)` ของ `projects-store`; Employee ได้เฉพาะ assignment ของตัวเอง จำนวนคนในทีมให้ใช้ `project.acceptedCount`
 - `src/features/staffing/stores/shortlist-store.tsx` — shortlist แยกตามโปรเจกต์ (สถานะ Shortlisted/Confirmed ยังอยู่ฝั่ง Lead จนกว่าจะกด Finalize)
 
-ทั้งหมดเป็น React Context ใน memory (reload หน้าแล้ว state จะกลับค่าเริ่มต้น)
+ทั้งหมดเป็น React Context; projects/assignments/skills/คำขอ โหลดจาก API ใน layout ส่วน shortlist และสถานะอ่านแจ้งเตือนอยู่ใน memory (หายเมื่อ reload) — `AppProvider` มี `key` ต่อการ login จึงเริ่มใหม่ทุกครั้ง
+
+> Next เก็บหน้าที่เคยเปิดไว้ใน DOM: id ในฟอร์มต้องไม่ซ้ำ (ใช้ `useId`) และ reset ฟอร์มหลังบันทึกด้วย `key`
+
+### Test
+`npm test` ใช้ test runner ของ Node (ไม่มี library เพิ่ม); ไฟล์ `*.test.ts` อยู่ใน feature และ `src/testing/register.mjs` แก้ alias `@/`
 
 ### การ import ภายในฟีเจอร์
 - ภายในฟีเจอร์เดียวกัน ใช้ relative path ได้ (`../types`)
@@ -230,6 +235,7 @@ export async function getEmployee(id: number): Promise<Employee | undefined> {
   ส่งชื่อผ่าน `labelledBy` (id ของ label ที่มองเห็น) หรือ `label` (ซ่อนไว้สำหรับ screen reader) และอย่าห่อด้วย `<label>`
   variant: `select-dark` (sidebar), `select-bare` (หัวข้อ), `select-compact` (ในการ์ด)
   ถ้ารายการยาวและควรพิมพ์ค้นหาได้ ใช้ `Combobox` (`components/ui/combobox.tsx`) แทน — พิมพ์เพื่อกรอง แต่เลือกได้เฉพาะค่าในรายการ (เช่น Job position)
+  ช่อง skill ในฟอร์มโปรเจกต์ใช้ `SkillNameInput` (`features/projects/components/skill-name-input.tsx`) เพราะพิมพ์ skill ที่ยังไม่มีในรายการได้
 - **ห้ามมีปุ่มที่กดแล้วไม่เกิดอะไร** ถ้าฟีเจอร์ยังไม่ได้ทำ ให้ใช้ `SoonButton` (`components/ui/soon-button.tsx`) ซึ่งแสดงป้าย "Soon"
   และตัวเลข/badge ต้องคำนวณจากข้อมูลจริง ห้ามเขียนตัวเลขตายตัว
 

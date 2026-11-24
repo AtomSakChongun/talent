@@ -109,7 +109,7 @@ export function ReviewRequestsPanel({
                   <b>{request.to}</b>
                 </span>
                 <span className="level-requests-now">
-                  {formatDate(request.requestedAt.slice(0, 10))}
+                  {formatDate(request.requestedAt)}
                 </span>
               </li>
             );

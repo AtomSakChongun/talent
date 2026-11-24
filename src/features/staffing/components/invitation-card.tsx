@@ -8,7 +8,7 @@ import { ProjectChips } from "@/components/ui/project-chips";
 import { Tag } from "@/components/ui/tag";
 import { paths } from "@/config/paths";
 import { formatDate } from "@/utils/format-date";
-import type { AssignmentStatus, Project } from "@/types/models";
+import type { AssignmentAnswer, Project } from "@/types/models";
 import type { Invitation } from "../types";
 
 export function InvitationCard({
@@ -18,7 +18,8 @@ export function InvitationCard({
 }: {
   invite: Invitation;
   currentProjects: Project[];
-  onRespond: (status: AssignmentStatus, reason?: string) => void;
+  /** Resolves true once the answer is saved. */
+  onRespond: (answer: AssignmentAnswer, reason?: string) => Promise<boolean>;
 }) {
   const { project, assignment } = invite;
   const decision =
@@ -29,8 +30,9 @@ export function InvitationCard({
   const otherProjects = currentProjects.filter(
     (item) => item.id !== project.id,
   );
-  // Answers can change until the lead stops staffing the project.
-  const canChange = project.status === "Matching";
+  // Answers can change until the project ends.
+  const canChange = project.status !== "Completed";
+  const [saving, setSaving] = useState(false);
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState("");
   const reasonId = useId();
@@ -45,11 +47,14 @@ export function InvitationCard({
       ?.querySelector<HTMLElement>("[data-autofocus]")
       ?.focus();
   }, [decision, declining]);
-  const respond = (status: AssignmentStatus, note?: string) => {
+  async function respond(answer: AssignmentAnswer, note?: string) {
+    if (saving) return;
+    setSaving(true);
     responded.current = true;
-    setDeclining(false);
-    onRespond(status, note);
-  };
+    const saved = await onRespond(answer, note);
+    setSaving(false);
+    if (saved) setDeclining(false);
+  }
 
   return (
     <article className={`card invitation-card ${decision ?? ""}`}>
@@ -141,6 +146,7 @@ export function InvitationCard({
             </div>
             {canChange && (
               <button
+                disabled={saving}
                 onClick={() => {
                   setReason(assignment.declineReason ?? "");
                   respond("Pending");
@@ -170,12 +176,18 @@ export function InvitationCard({
               onChange={(event) => setReason(event.target.value)}
               placeholder="e.g. Fully booked until the current release ships"
             />
-            <button className="button secondary full" type="submit">
-              Decline invitation
+            <button
+              className="button secondary full"
+              type="submit"
+              disabled={saving}
+              aria-busy={saving}
+            >
+              {saving ? "Declining…" : "Decline invitation"}
             </button>
             <button
               className="button text-only full"
               type="button"
+              disabled={saving}
               onClick={() => setDeclining(false)}
             >
               Cancel
@@ -186,13 +198,16 @@ export function InvitationCard({
             <button
               className="button primary full"
               onClick={() => respond("Accepted")}
+              disabled={saving}
+              aria-busy={saving}
               data-autofocus
             >
               <Icon name="check" />
-              Accept assignment
+              {saving ? "Saving…" : "Accept assignment"}
             </button>
             <button
               className="button secondary full"
+              disabled={saving}
               onClick={() => {
                 responded.current = true;
                 setDeclining(true);

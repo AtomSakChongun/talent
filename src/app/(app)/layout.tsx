@@ -6,7 +6,7 @@ import { getCurrentEmployee } from "@/features/employees/api/get-current-employe
 import { getEmployees } from "@/features/employees/api/get-employees";
 import { getSkillProfiles } from "@/features/employees/api/get-skill-profiles";
 import { getSkillRequests } from "@/features/employees/api/get-skill-requests";
-import { getProjects } from "@/features/projects/api/get-projects";
+import { getAllProjects } from "@/features/projects/api/get-projects";
 import { getAssignments } from "@/features/staffing/api/get-assignments";
 import { getSession } from "@/lib/session";
 import { AppProvider } from "../provider";
@@ -25,7 +25,7 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
 
   const [projects, assignments, employees, currentEmployee, skills, requests] =
     await Promise.all([
-      getProjects(),
+      getAllProjects(),
       getAssignments(),
       getEmployees(),
       getCurrentEmployee(),
@@ -34,7 +34,9 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
     ]);
 
   return (
+    // A new sign-in starts with empty stores, whoever it is.
     <AppProvider
+      key={`${user.email}:${user.expiresAt}`}
       user={user}
       initialProjects={projects}
       initialAssignments={assignments}

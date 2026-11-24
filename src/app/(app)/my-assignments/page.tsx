@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCurrentEmployee } from "@/features/employees/api/get-current-employee";
+import { getAssignments } from "@/features/staffing/api/get-assignments";
 import { MyAssignments } from "@/features/staffing/components/my-assignments";
 
 // Loads the signed-in person's data on the server before rendering (see
@@ -13,5 +14,7 @@ export const metadata: Metadata = { title: "My assignments" };
 export default async function MyAssignmentsPage() {
   const employee = await getCurrentEmployee();
   if (!employee) notFound();
-  return <MyAssignments employee={employee} />;
+  // A lead may read everyone's assignments; this page is about their own.
+  const loaded = await getAssignments({ userId: employee.id });
+  return <MyAssignments employee={employee} loaded={loaded ?? []} />;
 }

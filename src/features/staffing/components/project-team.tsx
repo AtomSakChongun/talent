@@ -7,14 +7,24 @@ import { jobTitleOf } from "@/utils/job-title";
 // once the project has ended.
 export function ProjectTeam({
   project,
+  teamKnown,
   accepted,
   pending,
 }: {
   project: Project;
+  /** False when the viewer only receives their own assignments. */
+  teamKnown: boolean;
   accepted: Employee[];
   pending: Employee[];
 }) {
   const ended = project.status === "Completed";
+  // After a project ends its accepted count is zero, so the final team is
+  // counted from completed assignments.
+  const summary = ended
+    ? teamKnown
+      ? `${accepted.length} ${accepted.length === 1 ? "person" : "people"} worked on this project`
+      : "Only team leads and managers see the full team."
+    : `${teamKnown ? accepted.length : project.acceptedCount} of ${project.teamSize} seats filled`;
   const members = [
     ...accepted.map((employee) => ({ employee, status: "Accepted" as const })),
     ...pending.map((employee) => ({ employee, status: "Pending" as const })),
@@ -22,11 +32,9 @@ export function ProjectTeam({
 
   return (
     <aside className="card decision-panel">
-      <h2>{ended ? "Final team" : "Team"}</h2>
+      <h2>{ended && teamKnown ? "Final team" : "Team"}</h2>
       <p>
-        {ended
-          ? `${accepted.length} ${accepted.length === 1 ? "person" : "people"} worked on this project`
-          : `${accepted.length} of ${project.teamSize} seats filled`}
+        {summary}
       </p>
       {members.length ? (
         <ul className="team-list">
@@ -53,7 +61,9 @@ export function ProjectTeam({
         </ul>
       ) : (
         <p className="team-empty">
-          {ended
+          {!teamKnown
+            ? "You aren’t on this team."
+            : ended
             ? "No one was on the team when it ended."
             : "No one has joined this project yet."}
         </p>
