@@ -155,6 +155,10 @@ export async function getEmployee(id: number): Promise<Employee | undefined> {
 ส่วน type ที่ใช้เฉพาะฟีเจอร์ (เช่น `ManagedSkill`, `Match`, `Invitation`) อยู่ใน `features/<name>/types/`
 
 ### State ฝั่ง client
+- `src/stores/locale-store.tsx` — ภาษา UI (`en` / `th`) ใช้ `const { t } = useLocale()` แล้ว `t("nav.dashboard")`
+  ข้อความทั้งหมดอยู่ใน `src/lib/i18n.ts` (เพิ่ม key ใน `en` แล้วต้องเพิ่มใน `th` ด้วย ไม่งั้น type error);
+  ภาษาเก็บใน cookie `tm_locale` อ่านฝั่ง server ด้วย `getLocale()` (`src/lib/locale.ts`) สลับด้วย `LanguageSwitch` (topbar, หน้า login)
+  ตอนนี้แปลแล้วเฉพาะ shell (sidebar, topbar, แจ้งเตือน) และหน้า login — หน้าอื่นค่อยๆ ย้ายข้อความเข้า `i18n.ts`
 - `src/stores/role-store.tsx` — role ที่กำลังดู (Manager / Lead / Employee)
 - `src/stores/employees-store.tsx` — รายชื่อพนักงาน **แหล่งเดียว** (`employees`, `employeeById`, `createEmployee`, `updateEmployee`)
   ทุกหน้าอ่านคนจาก `useEmployees()` ห้ามรับ `employees` เป็น props จาก server; สิทธิ์แก้ profile ตรวจฝั่ง server ด้วย `features/employees/utils/profile-access.ts`

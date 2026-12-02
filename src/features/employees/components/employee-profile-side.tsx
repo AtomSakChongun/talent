@@ -14,7 +14,6 @@ export function EmployeeProfileSide({
 }) {
   const { skillsOf } = useSkills();
   const goalSkills = skillsOf(employee.id).filter((skill) => skill.goal);
-  const isOdd = employee.id % 2 === 1;
 
   return (
     <aside className="employee-profile-side">
@@ -71,19 +70,11 @@ export function EmployeeProfileSide({
         <h2>Employee details</h2>
         <div>
           <span>Employee ID</span>
-          <strong>TM-{String(employee.id).padStart(4, "0")}</strong>
-        </div>
-        <div>
-          <span>Location</span>
-          <strong>{isOdd ? "Singapore" : "London, UK"}</strong>
+          <strong>{employee.employeeCode || "Not set"}</strong>
         </div>
         <div>
           <span>Employment</span>
-          <strong>Full-time</strong>
-        </div>
-        <div>
-          <span>Joined</span>
-          <strong>{isOdd ? "March 2021" : "August 2022"}</strong>
+          <strong>{employee.employment || "Not set"}</strong>
         </div>
       </section>
     </aside>

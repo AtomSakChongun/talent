@@ -38,6 +38,8 @@ export async function updateUserAction(
           level: current.level,
           accessRole: current.accessRole,
           teamLeadId: current.teamLeadId,
+          employeeCode: current.employeeCode,
+          employment: current.employment,
         };
   const checked = await toUserFields(profile);
   if (!checked.ok) return checked;

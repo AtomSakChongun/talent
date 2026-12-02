@@ -22,6 +22,7 @@ import {
 } from "@/stores/employees-store";
 import {
   EMPLOYEE_LEVELS,
+  EMPLOYMENT_TYPES,
   USER_ROLE_LABELS,
   USER_ROLES,
   type Employee,
@@ -42,9 +43,14 @@ import { MAX_EXPERIENCE } from "../utils/limits";
 import type { ProfileAccess } from "../utils/profile-access";
 
 // Level starts empty on Add employee so it has to be chosen on purpose.
-type Values = Omit<EmployeeInput, "experience" | "level"> & {
+type Values = Omit<
+  EmployeeInput,
+  "experience" | "level" | "employeeCode" | "employment"
+> & {
   experience: string;
   level: EmployeeLevel | "";
+  employeeCode: string;
+  employment: string;
 };
 type FieldName = EmployeeFormField;
 
@@ -57,10 +63,12 @@ const FIELD_IDS: Record<FieldName, string> = {
   firstName: "employee-first-name",
   lastName: "employee-last-name",
   email: "employee-email",
+  employeeCode: "employee-code",
   role: "employee-role",
   password: "employee-password",
   accessRole: "employee-access-role",
   level: "employee-level",
+  employment: "employee-employment",
   experience: "employee-experience",
   teamLeadId: "employee-team-lead",
 };
@@ -96,6 +104,7 @@ export function EmployeeForm({
   accessRoles,
   levels,
   jobPositions,
+  employmentTypes,
   onSubmit,
 }: {
   employee?: Employee;
@@ -125,6 +134,8 @@ export function EmployeeForm({
    * the titles people in the directory already have.
    */
   jobPositions?: JobPositionOption[] | null;
+  /** Employment type choices from the backend; falls back to a built-in list. */
+  employmentTypes?: JobPositionOption[] | null;
   /** Ask for a temporary password (Add employee: the backend needs one). */
   withPassword?: boolean;
   /**
@@ -182,6 +193,8 @@ export function EmployeeForm({
     firstName: employee?.firstName ?? "",
     lastName: employee?.lastName ?? "",
     email: employee?.email ?? "",
+    employeeCode: employee?.employeeCode ?? "",
+    employment: employee?.employment ?? "",
     role: employee?.role ?? "",
     level: employee?.level ?? "",
     accessRole: employee?.accessRole ?? "Employee",
@@ -247,6 +260,18 @@ export function EmployeeForm({
       else if (!isCompanyEmail(email))
         next.email = `Use a @${COMPANY_EMAIL_DOMAIN} email.`;
       else if (owner) next.email = `${owner.name} already uses this email.`;
+    }
+    if (full) {
+      const code = values.employeeCode.trim().toLowerCase();
+      const owner = employees.find(
+        (person) =>
+          person.employeeCode?.trim().toLowerCase() === code &&
+          person.id !== employee?.id,
+      );
+      if (!code) next.employeeCode = "Enter their employee ID.";
+      else if (owner)
+        next.employeeCode = `${owner.name} already has this employee ID.`;
+      if (!values.employment) next.employment = "Choose an employment type.";
     }
     if (full && !values.role.trim()) next.role = "Choose a job position.";
     if (full && !values.level) next.level = "Choose a level.";
@@ -324,6 +349,8 @@ export function EmployeeForm({
         firstName: values.firstName.trim(),
         lastName: values.lastName.trim(),
         email: values.email.trim().toLowerCase(),
+        employeeCode: values.employeeCode.trim(),
+        employment: values.employment,
         role: values.role.trim(),
         // validate() made sure a level was chosen.
         level: values.level as EmployeeLevel,
@@ -434,6 +461,28 @@ export function EmployeeForm({
               </div>
             ) : (
               <ReadOnlyField label="Work email" value={values.email} />
+            )}
+            {full ? (
+              <div className="field" onBlur={checkOnBlur("employeeCode")}>
+                <label htmlFor={FIELD_IDS.employeeCode}>
+                  Employee ID
+                  <Required />
+                </label>
+                <input
+                  id={FIELD_IDS.employeeCode}
+                  value={values.employeeCode}
+                  onChange={(event) => set("employeeCode", event.target.value)}
+                  autoComplete="off"
+                  placeholder="e.g. TM-0005"
+                  {...errorProps("employeeCode")}
+                />
+                {errorText("employeeCode")}
+              </div>
+            ) : (
+              <ReadOnlyField
+                label="Employee ID"
+                value={values.employeeCode || "Not set"}
+              />
             )}
             {full ? (
               <div className="field" onBlur={checkOnBlur("role")}>
@@ -550,6 +599,44 @@ export function EmployeeForm({
               </div>
             ) : (
               <ReadOnlyField label="Level" value={values.level} />
+            )}
+            {full ? (
+              <div
+                className="field"
+                id={FIELD_IDS.employment}
+                onBlur={checkOnBlur("employment")}
+              >
+                <span id="employee-employment-label">
+                  Employment
+                  <Required />
+                </span>
+                <Select<string>
+                  labelledBy="employee-employment-label"
+                  value={values.employment}
+                  onChange={(employment) => set("employment", employment)}
+                  options={withCurrent(
+                    (employmentTypes?.length
+                      ? employmentTypes.map(({ name }) => name)
+                      : EMPLOYMENT_TYPES
+                    ).map((type) => ({ value: type as string, label: type })),
+                    employee?.employment
+                      ? {
+                          value: employee.employment,
+                          label: employee.employment,
+                        }
+                      : undefined,
+                  )}
+                  placeholder="Choose employment type"
+                  invalid={Boolean(errors.employment)}
+                  describedBy={errorProps("employment")["aria-describedby"]}
+                />
+                {errorText("employment")}
+              </div>
+            ) : (
+              <ReadOnlyField
+                label="Employment"
+                value={values.employment || "Not set"}
+              />
             )}
             <div className="field" onBlur={checkOnBlur("experience")}>
               <label htmlFor={FIELD_IDS.experience}>

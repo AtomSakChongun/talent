@@ -50,7 +50,7 @@
 ## 3. ข้อมูลหลัก (Entities)
 
 ### Employee
-`id, firstName, lastName, email (@sirisoft.co.th, ไม่ซ้ำ), role (ตำแหน่ง), level (Junior/Mid-level/Senior/Lead), experience (ปี), accessRole (Employee/Lead/Manager — สิทธิ์ตามข้อ 2), teamLeadId (Lead ชี้หาตัวเอง, Manager ไม่มี), managerId, location, joinedAt, developmentGoal`
+`id, firstName, lastName, email (@sirisoft.co.th, ไม่ซ้ำ), role (ตำแหน่ง), level (Junior/Mid-level/Senior/Lead), experience (ปี), accessRole (Employee/Lead/Manager — สิทธิ์ตามข้อ 2), teamLeadId (Lead ชี้หาตัวเอง, Manager ไม่มี), managerId, employeeCode (Employee ID), employmentType (Full-time/Part-time/Contract/Intern), developmentGoal`
 
 ชื่อเก็บแยกเป็น `firstName` / `lastName` — ชื่อเต็ม (`name`) และตัวย่อ (initials) คำนวณจากสองช่องนี้เสมอ (`src/utils/person-name.ts`)
 
@@ -158,7 +158,7 @@
 | -------------------- | --------------------- | ------------------- | ------------------------------------------------------- |
 | Dashboard            | `/dashboard`          | Manager, Team Lead  | ภาพรวม: จำนวนคน, คนว่าง, skill coverage, โปรเจกต์ที่ต้องดูแล, โปรเจกต์ที่จบล่าสุด |
 | Talent Profiles      | `/talent`             | Manager, Team Lead  | ค้นหาพนักงานตามชื่อ/ตำแหน่ง/skill ดูสรุปแบบ side panel       |
-| Add Employee         | `/talent/new`         | Manager, Team Lead (เพิ่มได้แค่ Employee) | สร้าง profile (ชื่อ, นามสกุล, อีเมล @sirisoft.co.th, ตำแหน่ง, Access role, ระดับ, ประสบการณ์, Team Lead, development goal) แล้วไปหน้า Manage skills ต่อ |
+| Add Employee         | `/talent/new`         | Manager, Team Lead (เพิ่มได้แค่ Employee) | สร้าง profile (ชื่อ, นามสกุล, อีเมล @sirisoft.co.th, Employee ID, Employment, ตำแหน่ง, Access role, ระดับ, ประสบการณ์, Team Lead, development goal) แล้วไปหน้า Manage skills ต่อ |
 | Employee Profile     | `/talent/[id]`        | Manager, Team Lead  | skill + ระดับ, โปรเจกต์ที่ทำอยู่, Project history, development goal |
 | Edit Profile         | `/talent/[id]/edit`   | Manager (ทุกคน, ทุกช่อง) / ทุก role (ของตัวเอง: ชื่อ, ประสบการณ์, goal — ตำแหน่ง/Access role/ระดับ/Team Lead/อีเมล Manager เป็นคนตั้ง) | แก้ profile, ยืนยันก่อนทิ้งการแก้ไข |
 | Manage Skills        | `/talent/[id]/skills` | ทุก role (ของตัวเอง) / Lead, Manager (ของคนอื่น) | เพิ่ม/ลบ skill, ตั้งระดับ, ตั้งเป็น development goal |

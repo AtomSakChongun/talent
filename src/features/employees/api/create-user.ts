@@ -12,6 +12,8 @@ export type UserFields = {
   /** Only employees report to a team lead; leads and managers send null. */
   team_leader_id: number | null;
   experience: number;
+  employee_code: string | null;
+  employment_type_id: number | null;
 };
 
 // POST /users/

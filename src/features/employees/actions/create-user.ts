@@ -39,6 +39,20 @@ export async function createUserAction(
       message: `Use at least ${MIN_PASSWORD_LENGTH} characters.`,
     };
   }
+  if (!input.employeeCode?.trim()) {
+    return {
+      ok: false,
+      field: "employeeCode",
+      message: "Enter their employee ID.",
+    };
+  }
+  if (!input.employment?.trim()) {
+    return {
+      ok: false,
+      field: "employment",
+      message: "Choose an employment type.",
+    };
+  }
   const checked = await toUserFields(input);
   if (!checked.ok) return checked;
 

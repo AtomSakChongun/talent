@@ -20,7 +20,7 @@ export function ProjectRequirements({
   const router = useRouter();
   const { role } = useRole();
   const { projects, loadFailed, createProject, selectProject } = useProjects();
-  const [wantsCreate, setCreating] = useState(true);
+  const [wantsCreate, setCreating] = useState(false);
   // Next keeps this page mounted after navigating away, so start a fresh
   // form once a project is created.
   const [formKey, setFormKey] = useState(0);

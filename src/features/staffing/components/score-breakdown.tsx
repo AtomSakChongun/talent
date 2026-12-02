@@ -16,7 +16,7 @@ export function ScoreBreakdown({ match }: { match: Match }) {
   return (
     <div className="score-breakdown">
       <strong>{match.score}</strong>
-      <span className="score-unit">match</span>
+      <span className="score-unit">%</span>
       <span className="score-bar" role="img" aria-label={summary}>
         {PARTS.map(({ key, label }) =>
           match.parts[key] ? (

@@ -6,6 +6,7 @@ import {
 import { ApiError } from "@/lib/api-client";
 import type { EmployeeInput } from "@/stores/employees-store";
 import type { UserFields } from "../api/create-user";
+import { getEmploymentTypes } from "../api/get-employment-types";
 import { getJobPositions } from "../api/get-job-positions";
 import { getLevels } from "../api/get-levels";
 import type { EmployeeFormField } from "../types";
@@ -57,9 +58,10 @@ export async function toUserFields(
   if (input.accessRole === "Employee" && input.teamLeadId === null)
     return fail("teamLeadId", "Choose a team lead.");
 
-  const [levels, positions] = await Promise.all([
+  const [levels, positions, employmentTypes] = await Promise.all([
     getLevels(),
     getJobPositions(),
+    input.employment?.trim() ? getEmploymentTypes() : null,
   ]);
   if (levels === null)
     return fail("level", "Can’t load levels. Try again shortly.");
@@ -74,6 +76,21 @@ export async function toUserFields(
   if (positionId === undefined)
     return fail("role", "Choose a job position from the list.");
 
+  let employmentTypeId: number | null = null;
+  const employment = input.employment?.trim().toLowerCase();
+  if (employment) {
+    if (employmentTypes === null)
+      return fail(
+        "employment",
+        "Can’t load employment types. Try again shortly.",
+      );
+    const found = employmentTypes.find(
+      ({ name }) => name.toLowerCase() === employment,
+    );
+    if (!found) return fail("employment", "Choose an employment type.");
+    employmentTypeId = found.id;
+  }
+
   return {
     ok: true,
     fields: {
@@ -86,12 +103,16 @@ export async function toUserFields(
       description: input.goal.trim(),
       team_leader_id: input.accessRole === "Employee" ? input.teamLeadId : null,
       experience: input.experience,
+      employee_code: input.employeeCode?.trim() || null,
+      employment_type_id: employmentTypeId,
     },
   };
 }
 
 // Which form field a backend error is about, judged from its wording.
 const FIELD_HINTS: [RegExp, EmployeeFormField][] = [
+  [/employee[_ ]?(code|id)/i, "employeeCode"],
+  [/employment/i, "employment"],
   [/email/i, "email"],
   [/password/i, "password"],
   [/first[_ ]?name/i, "firstName"],

@@ -1549,8 +1549,10 @@ kbd {
 }
 .assignment-card {
   display: grid;
-  grid-template-columns: auto minmax(160px, 1fr) minmax(150px, 0.8fr) 50px auto;
-  gap: 14px;
+  /* Fixed score and action columns keep every row's columns aligned,
+     whatever status or buttons a row shows. */
+  grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr) 56px 200px;
+  gap: 14px 20px;
   align-items: center;
   padding: 17px;
   margin-bottom: 10px;
@@ -1586,6 +1588,9 @@ kbd {
 }
 .assignment-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
   gap: 7px;
 }
 .icon-button.danger:hover {
@@ -3801,7 +3806,8 @@ main:focus-visible {
 .login-headline mark { padding: 0.02em 0.1em 0; line-height: 1; background: var(--neon); color: var(--ink); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .login-story-copy { max-width: 44ch; margin: 20px 0 36px; color: var(--sidebar-text-strong); font-size: 17px; line-height: 1.55; }
 .login-story-foot { margin: 0; color: var(--sidebar-text); font-size: var(--text-caption); }
-.login-side { display: grid; place-items: center; padding: 48px 32px; }
+.login-side { position: relative; display: grid; place-items: center; padding: 48px 32px; }
+.login-lang { position: absolute; top: 32px; right: 32px; }
 .login-panel { width: min(400px, 100%); }
 .login-panel h1 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.8px; }
 .login-lede { margin: 6px 0 28px; color: var(--muted); }
@@ -3822,7 +3828,8 @@ main:focus-visible {
   .login-headline { font-size: 32px; letter-spacing: -1px; }
   .login-story-copy { margin: 12px 0 0; font-size: var(--text-emphasis); }
   .login-story-foot { display: none; }
-    .login-side { place-items: start center; padding: 32px 20px 48px; }
+    .login-side { place-items: start center; padding: 72px 20px 48px; }
+    .login-lang { top: 16px; right: 20px; }
 }
 
 /* Employee form (Add employee / Edit profile) */
@@ -4010,7 +4017,7 @@ main:focus-visible {
     gap: 10px 24px;
   }
   .assignment-card {
-    grid-template-columns: auto 1fr 150px auto;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 150px) 200px;
   }
   .assignment-score {
     display: none;

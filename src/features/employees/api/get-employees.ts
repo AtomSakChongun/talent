@@ -28,6 +28,8 @@ type UserResponse = {
     role: string;
   } | null;
   experience: number | null;
+  employee_code?: string | null;
+  employment_type?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -79,6 +81,8 @@ export const getEmployees = cache(async (): Promise<Employee[]> => {
       role: user.job_position?.trim() ?? "",
       level: levelOf(user.level),
       experience: user.experience ?? 0,
+      employeeCode: user.employee_code?.trim() ?? "",
+      employment: user.employment_type?.trim() ?? "",
       skills: [],
       goal: user.description ?? "",
       color: avatarColorFor(user.id),

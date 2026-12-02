@@ -22,6 +22,8 @@ export type EmployeeInput = Pick<
   | "goal"
   | "accessRole"
   | "teamLeadId"
+  | "employeeCode"
+  | "employment"
 >;
 
 /** A one-off confirmation for the page the person lands on after saving. */

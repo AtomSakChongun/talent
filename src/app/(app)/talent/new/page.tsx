@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAccessRoles } from "@/features/employees/api/get-access-roles";
+import { getEmploymentTypes } from "@/features/employees/api/get-employment-types";
 import { getJobPositions } from "@/features/employees/api/get-job-positions";
 import { getLevels } from "@/features/employees/api/get-levels";
 import { getTeamLeaders } from "@/features/employees/api/get-team-leaders";
@@ -22,12 +23,14 @@ export const metadata: Metadata = { title: "Add employee" };
 export default async function NewEmployeePage() {
   const user = await getSession();
   if (!canAddEmployees(user)) notFound();
-  const [teamLeads, accessRoles, levels, jobPositions] = await Promise.all([
-    getTeamLeaders(),
-    getAccessRoles(),
-    getLevels(),
-    getJobPositions(),
-  ]);
+  const [teamLeads, accessRoles, levels, jobPositions, employmentTypes] =
+    await Promise.all([
+      getTeamLeaders(),
+      getAccessRoles(),
+      getLevels(),
+      getJobPositions(),
+      getEmploymentTypes(),
+    ]);
   return (
     <AddEmployee
       teamLeads={teamLeads}
@@ -42,6 +45,7 @@ export default async function NewEmployeePage() {
       ).filter((role) => canGrantRole(user, role.value))}
       levels={levels}
       jobPositions={jobPositions}
+      employmentTypes={employmentTypes}
     />
   );
 }

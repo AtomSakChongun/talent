@@ -29,6 +29,8 @@ export type LevelOption = { id: number; value: EmployeeLevel; label: string };
 
 /** A field on the employee form that can show its own error message. */
 export type EmployeeFormField =
+  | "employeeCode"
+  | "employment"
   | "firstName"
   | "lastName"
   | "email"

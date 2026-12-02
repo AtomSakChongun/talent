@@ -23,6 +23,7 @@ export function EditEmployee({
   accessRoles,
   levels,
   jobPositions,
+  employmentTypes,
 }: {
   employeeId: number;
   access: ProfileAccess;
@@ -33,6 +34,7 @@ export function EditEmployee({
   levels?: LevelOption[] | null;
   /** Only loaded for full access, like the other dropdowns. */
   jobPositions?: JobPositionOption[] | null;
+  employmentTypes?: JobPositionOption[] | null;
 }) {
   const router = useRouter();
   const { employeeById, updateEmployee, setNotice } = useEmployees();
@@ -58,6 +60,7 @@ export function EditEmployee({
         accessRoles={accessRoles}
         levels={levels}
         jobPositions={jobPositions}
+        employmentTypes={employmentTypes}
         submitLabel="Save changes"
         note="Skills are edited on their own page."
         cancelHref={profileHref}

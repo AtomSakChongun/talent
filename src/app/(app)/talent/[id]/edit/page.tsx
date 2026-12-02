@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { paths } from "@/config/paths";
 import { getAccessRoles } from "@/features/employees/api/get-access-roles";
 import { getEmployee } from "@/features/employees/api/get-employee";
+import { getEmploymentTypes } from "@/features/employees/api/get-employment-types";
 import { getJobPositions } from "@/features/employees/api/get-job-positions";
 import { getLevels } from "@/features/employees/api/get-levels";
 import { getTeamLeaders } from "@/features/employees/api/get-team-leaders";
@@ -34,12 +35,14 @@ export default async function EditEmployeePage({
   // People editing their own profile change only their name, experience
   // and description, so the dropdowns are for managers.
   const full = access === "full";
-  const [jobPositions, teamLeads, accessRoles, levels] = await Promise.all([
-    full ? getJobPositions() : undefined,
-    full ? getTeamLeaders() : undefined,
-    full ? getAccessRoles() : undefined,
-    full ? getLevels() : undefined,
-  ]);
+  const [jobPositions, teamLeads, accessRoles, levels, employmentTypes] =
+    await Promise.all([
+      full ? getJobPositions() : undefined,
+      full ? getTeamLeaders() : undefined,
+      full ? getAccessRoles() : undefined,
+      full ? getLevels() : undefined,
+      full ? getEmploymentTypes() : undefined,
+    ]);
   return (
     <EditEmployee
       employeeId={employeeId}
@@ -48,6 +51,7 @@ export default async function EditEmployeePage({
       accessRoles={accessRoles}
       levels={levels}
       jobPositions={jobPositions}
+      employmentTypes={employmentTypes}
       profileHref={
         user?.role === "Employee" ? paths.myProfile : paths.employee(employeeId)
       }

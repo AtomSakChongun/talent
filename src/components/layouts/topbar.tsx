@@ -1,7 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import type { RefObject } from "react";
 import { Icon } from "@/components/ui/icon";
+import { LanguageSwitch } from "@/components/ui/language-switch";
 import { paths } from "@/config/paths";
+import { useLocale } from "@/stores/locale-store";
 import { NotificationsMenu } from "./notifications-menu";
 
 export function Topbar({
@@ -13,24 +17,26 @@ export function Topbar({
   navOpen: boolean;
   onOpenNav: () => void;
 }) {
+  const { t } = useLocale();
   return (
     <header className="topbar">
       <button
         ref={menuButtonRef}
         className="menu-button"
         onClick={onOpenNav}
-        aria-label="Open navigation"
+        aria-label={t("nav.open")}
         aria-expanded={navOpen}
         aria-controls="app-sidebar"
       >
         <Icon name="grid" />
       </button>
       <div className="top-actions">
+        <LanguageSwitch />
         <NotificationsMenu />
         <span className="top-divider" />
         <Link className="quick-add" href={paths.projects}>
           <Icon name="plus" />
-          Quick add
+          {t("shell.quickAdd")}
         </Link>
       </div>
     </header>

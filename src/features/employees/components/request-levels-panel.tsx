@@ -234,10 +234,7 @@ export function RequestLevelsPanel({
                   <strong>{request.skill}</strong> {request.from}
                   <span className="level-picker-arrow">→</span>
                   <b>{request.to}</b>
-                  <small>
-                    {" "}
-                    · sent {formatDate(request.requestedAt)}
-                  </small>
+                  <small> · sent {formatDate(request.requestedAt)}</small>
                 </span>
                 <button
                   type="button"

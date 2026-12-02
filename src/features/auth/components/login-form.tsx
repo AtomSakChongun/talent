@@ -2,15 +2,18 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/ui/brand";
+import { LanguageSwitch } from "@/components/ui/language-switch";
 import {
   COMPANY_EMAIL_DOMAIN,
   COMPANY_NAME,
   isCompanyEmail,
 } from "@/config/auth";
+import { useLocale } from "@/stores/locale-store";
 import { login } from "../actions/login";
 import type { LoginState } from "../types";
 
 export function LoginForm({ next }: { next?: string }) {
+  const { t } = useLocale();
   const [state, formAction, pending] = useActionState<LoginState, FormData>(
     login,
     { email: "" },
@@ -36,37 +39,37 @@ export function LoginForm({ next }: { next?: string }) {
   }, [state]);
 
   function checkEmail(value: string) {
-    if (!value.trim()) return "Enter your work email.";
+    if (!value.trim()) return t("login.enterEmail");
     if (!isCompanyEmail(value)) {
-      return `Use your @${COMPANY_EMAIL_DOMAIN} work email.`;
+      return t("login.useWorkEmail", { domain: COMPANY_EMAIL_DOMAIN });
     }
     return undefined;
   }
 
   return (
     <main className="login-split">
-      <section className="login-story" aria-label="About TalentMatch">
+      <section className="login-story" aria-label={t("login.about")}>
         <Brand priority />
         <div className="login-story-body">
           <p className="login-headline">
-            Staff every project with <mark>the people who fit.</mark>
+            {t("login.headline")} <mark>{t("login.headlineMark")}</mark>
           </p>
-          <p className="login-story-copy">
-            TalentMatch ranks your whole team by the skills a project needs and
-            who’s free right now, and shows you why.
-          </p>
+          <p className="login-story-copy">{t("login.story")}</p>
         </div>
         <p className="login-story-foot">
-          {COMPANY_NAME} internal tool · @{COMPANY_EMAIL_DOMAIN} accounts only
+          {t("login.foot", {
+            company: COMPANY_NAME,
+            domain: COMPANY_EMAIL_DOMAIN,
+          })}
         </p>
       </section>
 
       <div className="login-side">
+        <div className="login-lang">
+          <LanguageSwitch />
+        </div>
         <div className="login-panel">
-          <h1>Sign in</h1>
-          <p className="login-lede">
-            Use your @{COMPANY_EMAIL_DOMAIN} work email.
-          </p>
+          <h1>{t("login.title")}</h1>
 
           <form
             className="login-form"
@@ -89,7 +92,7 @@ export function LoginForm({ next }: { next?: string }) {
             )}
 
             <div className="field">
-              <label htmlFor="login-email">Work email</label>
+              <label htmlFor="login-email">{t("login.email")}</label>
               <input
                 ref={emailRef}
                 id="login-email"
@@ -118,7 +121,7 @@ export function LoginForm({ next }: { next?: string }) {
             </div>
 
             <div className="field">
-              <label htmlFor="login-password">Password</label>
+              <label htmlFor="login-password">{t("login.password")}</label>
               <div className="password-input">
                 <input
                   ref={passwordRef}
@@ -138,10 +141,14 @@ export function LoginForm({ next }: { next?: string }) {
                   type="button"
                   className="password-toggle"
                   aria-pressed={showPassword}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={
+                    showPassword
+                      ? t("login.hidePassword")
+                      : t("login.showPassword")
+                  }
                   onClick={() => setShowPassword((shown) => !shown)}
                 >
-                  {showPassword ? "Hide" : "Show"}
+                  {showPassword ? t("login.hide") : t("login.show")}
                 </button>
               </div>
               {passwordError && (
@@ -156,11 +163,9 @@ export function LoginForm({ next }: { next?: string }) {
               type="submit"
               disabled={pending || !email || !password}
             >
-              {pending ? "Signing in…" : "Sign in"}
+              {pending ? t("login.submitting") : t("login.submit")}
             </button>
-            <p className="login-help">
-              Forgot your password? Ask your manager or IT to reset it.
-            </p>
+            <p className="login-help">{t("login.help")}</p>
           </form>
         </div>
       </div>

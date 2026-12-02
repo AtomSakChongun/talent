@@ -20,6 +20,7 @@ export function AddEmployee({
   accessRoles,
   levels,
   jobPositions,
+  employmentTypes,
 }: {
   /** From the backend; null when it couldn't be loaded. */
   teamLeads: TeamLeadOption[] | null;
@@ -29,6 +30,7 @@ export function AddEmployee({
   levels: LevelOption[] | null;
   /** From the backend; null when it couldn't be loaded. */
   jobPositions: JobPositionOption[] | null;
+  employmentTypes: JobPositionOption[] | null;
 }) {
   const router = useRouter();
   const { createEmployee, setNotice } = useEmployees();
@@ -50,6 +52,7 @@ export function AddEmployee({
         accessRoles={accessRoles}
         levels={levels}
         jobPositions={jobPositions}
+        employmentTypes={employmentTypes}
         numbered
         withPassword
         submitLabel="Create profile"

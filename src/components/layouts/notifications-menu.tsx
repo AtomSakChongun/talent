@@ -7,6 +7,7 @@ import {
   useAssignments,
   type AppNotification,
 } from "@/stores/assignments-store";
+import { useLocale } from "@/stores/locale-store";
 import { useProjects } from "@/stores/projects-store";
 import { useRole } from "@/stores/role-store";
 import { useSkillRequests } from "@/stores/skill-requests-store";
@@ -14,6 +15,7 @@ import { formatDate } from "@/utils/format-date";
 
 export function NotificationsMenu() {
   const { role } = useRole();
+  const { t } = useLocale();
   const { selectProject } = useProjects();
   const { getNotifications, isRead, markRead, currentEmployeeId } =
     useAssignments();
@@ -67,8 +69,8 @@ export function NotificationsMenu() {
         className="icon-button notification"
         aria-label={
           unread.length
-            ? `Notifications, ${unread.length} unread`
-            : "Notifications"
+            ? t("notifications.unread", { count: unread.length })
+            : t("notifications.title")
         }
         aria-expanded={open}
         aria-controls="notifications-panel"
@@ -82,9 +84,9 @@ export function NotificationsMenu() {
           className="notifications-panel"
           id="notifications-panel"
           role="region"
-          aria-label="Notifications"
+          aria-label={t("notifications.title")}
         >
-          <h2>Notifications</h2>
+          <h2>{t("notifications.title")}</h2>
           {notifications.length ? (
             <ul>
               {notifications.map((item) => (
@@ -105,10 +107,7 @@ export function NotificationsMenu() {
               ))}
             </ul>
           ) : (
-            <p className="notifications-empty">
-              You’re all caught up. Assignment updates and skill requests appear
-              here.
-            </p>
+            <p className="notifications-empty">{t("notifications.empty")}</p>
           )}
         </div>
       )}

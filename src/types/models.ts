@@ -20,8 +20,20 @@ export const EMPLOYEE_LEVELS: EmployeeLevel[] = [
   "Lead",
 ];
 
+// shortcut: fixed list, no /dropdowns endpoint yet; load it from the backend once there is one.
+export const EMPLOYMENT_TYPES = [
+  "Full-time",
+  "Part-time",
+  "Contract",
+  "Intern",
+] as const;
+
 export type Employee = {
   id: number;
+  /** Company employee ID, e.g. "TM-0005"; empty for people created before it existed. */
+  employeeCode?: string;
+  /** e.g. "Full-time"; kept as the backend's text so new types still show. */
+  employment?: string;
   firstName: string;
   lastName: string;
   name: string;

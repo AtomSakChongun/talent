@@ -6,20 +6,21 @@ import { usePathname } from "next/navigation";
 import { Brand } from "@/components/ui/brand";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { paths } from "@/config/paths";
+import { type MessageKey } from "@/lib/i18n";
 import { useAssignments } from "@/stores/assignments-store";
+import { useLocale } from "@/stores/locale-store";
 import { useRole } from "@/stores/role-store";
 import { type SessionUser, type UserRole } from "@/types/models";
 
-type NavItem = { href: string; label: string; icon: IconName };
+type NavItem = { href: string; label: MessageKey; icon: IconName };
 
 const managerNav: NavItem[] = [
-  { href: paths.dashboard, label: "Dashboard", icon: "grid" },
-  { href: paths.talent, label: "Talent Profiles", icon: "users" },
-  { href: paths.projects, label: "Project Requirements", icon: "briefcase" },
-  { href: paths.matching, label: "Smart Matching", icon: "target" },
+  { href: paths.dashboard, label: "nav.dashboard", icon: "grid" },
+  { href: paths.talent, label: "nav.talent", icon: "users" },
+  { href: paths.projects, label: "nav.projects", icon: "briefcase" },
   {
     href: paths.assignments,
-    label: "Team Assignments",
+    label: "nav.assignments",
     icon: "clipboard",
   },
 ];
@@ -27,12 +28,12 @@ const managerNav: NavItem[] = [
 // A team lead is also on their own team, so they can be invited too.
 const leadNav: NavItem[] = [
   ...managerNav,
-  { href: paths.myAssignments, label: "My Assignments", icon: "briefcase" },
+  { href: paths.myAssignments, label: "nav.myAssignments", icon: "briefcase" },
 ];
 
 const employeeNav: NavItem[] = [
-  { href: paths.myProfile, label: "My Profile", icon: "users" },
-  { href: paths.myAssignments, label: "My Assignments", icon: "clipboard" },
+  { href: paths.myProfile, label: "nav.myProfile", icon: "users" },
+  { href: paths.myAssignments, label: "nav.myAssignments", icon: "clipboard" },
 ];
 
 function isActive(pathname: string, href: string, role: UserRole) {
@@ -58,6 +59,7 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const { role } = useRole();
+  const { t } = useLocale();
   const { assignments, currentEmployeeId } = useAssignments();
   const navItems =
     role === "Employee" ? employeeNav : role === "Lead" ? leadNav : managerNav;
@@ -81,11 +83,11 @@ export function Sidebar({
       <button
         className="mobile-close"
         onClick={onClose}
-        aria-label="Close navigation"
+        aria-label={t("nav.close")}
       >
         <Icon name="close" />
       </button>
-      <nav aria-label="Main">
+      <nav aria-label={t("nav.main")}>
         {navItems.map((item) => (
           <Link
             key={item.href}
@@ -97,9 +99,9 @@ export function Sidebar({
             onClick={onClose}
           >
             <Icon name={item.icon} />
-            <span>{item.label}</span>
+            <span>{t(item.label)}</span>
             {badgeFor(item.href) > 0 && (
-              <b aria-label={`${badgeFor(item.href)} awaiting response`}>
+              <b aria-label={t("nav.awaiting", { count: badgeFor(item.href) })}>
                 {badgeFor(item.href)}
               </b>
             )}
@@ -114,7 +116,7 @@ export function Sidebar({
         </div>
         <form action={logoutAction}>
           <button className="logout-button" type="submit">
-            Log out
+            {t("nav.logout")}
           </button>
         </form>
       </div>

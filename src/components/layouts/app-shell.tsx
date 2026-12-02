@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLocale } from "@/stores/locale-store";
 import type { SessionUser } from "@/types/models";
 import { LoadNotice } from "./load-notice";
 import { Sidebar } from "./sidebar";
@@ -15,6 +16,7 @@ export function AppShell({
   logoutAction: () => Promise<void>;
   children: ReactNode;
 }) {
+  const { t } = useLocale();
   const [mobileNav, setMobileNav] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -42,7 +44,7 @@ export function AppShell({
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">
-        Skip to content
+        {t("shell.skip")}
       </a>
       <Sidebar
         ref={sidebarRef}
@@ -55,7 +57,7 @@ export function AppShell({
         <button
           className="nav-overlay"
           onClick={closeNav}
-          aria-label="Close navigation"
+          aria-label={t("nav.close")}
           tabIndex={-1}
         />
       )}
