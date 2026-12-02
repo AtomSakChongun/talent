@@ -7,6 +7,7 @@ import { paths } from "@/config/paths";
 import { useProjects } from "@/stores/projects-store";
 import type { Project } from "@/types/models";
 import { ProjectForm, type JobPosition } from "./project-form";
+import { useLocale } from "@/stores/locale-store";
 
 export function EditProject({
   project: loaded,
@@ -16,6 +17,7 @@ export function EditProject({
   /** From the backend; null when they couldn't be loaded. */
   jobPositions: JobPosition[] | null;
 }) {
+  const { t } = useLocale();
   const router = useRouter();
   const { projects, updateProject } = useProjects();
   // Follows the store, so ending the project elsewhere closes the form.
@@ -24,15 +26,18 @@ export function EditProject({
 
   return (
     <>
-      <BackLink href={href} label={`Back to ${project.name}`} />
+      <BackLink
+        href={href}
+        label={t("common.backTo", { name: project.name })}
+      />
       <PageHeader
-        title="Edit project"
-        description="Changes apply to matching straight away. The skills you leave here replace the old list."
+        title={t("editProject.title")}
+        description={t("editProject.lede")}
       />
       {project.status === "Completed" ? (
         <div className="card empty-state">
-          <h2>This project has ended</h2>
-          <p>Ended projects are kept as they were and can’t be edited.</p>
+          <h2>{t("editProject.endedTitle")}</h2>
+          <p>{t("editProject.endedBody")}</p>
         </div>
       ) : (
         <ProjectForm

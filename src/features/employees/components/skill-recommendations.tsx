@@ -1,82 +1,107 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icon";
-import { useProjects } from "@/stores/projects-store";
+import { useLocale } from "@/stores/locale-store";
+import type { ActionResult } from "@/types/action-result";
+import { inDemandSkillsAction } from "../actions/in-demand";
+import type { InDemandSkill } from "../api/get-in-demand-skills";
 
-const CATEGORY_GUESS: Record<string, string> = {
-  Figma: "Design",
-  "UX Research": "Design",
-  "Design Systems": "Design",
-  AWS: "Cloud",
-  Firebase: "Cloud",
-};
-
-// Skills that open projects ask for and this person doesn't list yet,
-// most requested first.
+// Skills open projects ask for and this person doesn't have yet, as the
+// backend ranks them (fewest holders in the company first).
 export function SkillRecommendations({
-  skillNames,
+  employeeId,
+  refreshKey,
   onAdd,
 }: {
-  skillNames: string[];
-  onAdd: (name: string, category: string) => void | Promise<void>;
+  employeeId: number;
+  /** Changes after a skill is added, to load the list again. */
+  refreshKey: number;
+  /** Opens the add-skill form with this name filled in. */
+  onAdd: (name: string) => void;
 }) {
-  const { projects } = useProjects();
-  // The skill being added, so a second click can't add it twice.
-  const [adding, setAdding] = useState<string | null>(null);
-  const demand = new Map<string, number>();
-  for (const project of projects) {
-    if (project.status === "Completed") continue;
-    for (const skill of project.skills) {
-      if (!skillNames.includes(skill)) {
-        demand.set(skill, (demand.get(skill) ?? 0) + 1);
-      }
-    }
-  }
-  const recommendations = [...demand]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 3);
+  const { t } = useLocale();
+  const [attempt, setAttempt] = useState(0);
+  const requestKey = `${employeeId}:${refreshKey}:${attempt}`;
+  // Tagged with the request it answers, so a newer request reads as loading.
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    result: ActionResult<InDemandSkill[]>;
+  } | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    inDemandSkillsAction(employeeId)
+      .catch((): ActionResult<InDemandSkill[]> => ({
+        ok: false,
+        status: null,
+        message: t("err.offline"),
+      }))
+      .then((result) => {
+        if (current) setLoaded({ key: requestKey, result });
+      });
+    return () => {
+      current = false;
+    };
+    // t changes with the language only; the request doesn't depend on it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [employeeId, requestKey]);
+
+  const result = loaded?.key === requestKey ? loaded.result : null;
 
   return (
-    <aside className="card skill-guidance">
-      <h2>Skills in demand</h2>
-      <p>Required by open projects but not on this profile yet.</p>
-      {recommendations.length ? (
-        recommendations.map(([name, count]) => {
-          const category = CATEGORY_GUESS[name] ?? "Engineering";
-          return (
-            <div className="recommended-skill" key={name}>
-              <div>
-                <strong>{name}</strong>
-                <span>
-                  {count} open {count === 1 ? "project" : "projects"}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="button secondary"
-                aria-label={`Add ${name}`}
-                disabled={adding !== null}
-                aria-busy={adding === name}
-                onClick={async () => {
-                  setAdding(name);
-                  try {
-                    await onAdd(name, category);
-                  } finally {
-                    setAdding(null);
-                  }
-                }}
-              >
-                <Icon name="plus" size={14} />
-                Add
-              </button>
+    <aside className="card skill-guidance" aria-busy={!result}>
+      <h2>{t("demand.title")}</h2>
+      <p>{t("demand.lede")}</p>
+      {!result ? (
+        <div className="skeleton-lines" aria-label={t("common.loading")}>
+          {[0, 1, 2].map((row) => (
+            <span key={row} className="skeleton" style={{ height: 36 }} />
+          ))}
+        </div>
+      ) : !result.ok ? (
+        <div role="alert">
+          <p className="field-error">{result.message}</p>
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => setAttempt((count) => count + 1)}
+          >
+            {t("common.tryAgain")}
+          </button>
+        </div>
+      ) : result.value.length ? (
+        result.value.map((skill) => (
+          <div className="recommended-skill" key={skill.name}>
+            <div>
+              <strong>{skill.name}</strong>
+              <span>
+                {t(
+                  skill.projectCount === 1
+                    ? "demand.open.one"
+                    : "demand.open.other",
+                  { count: skill.projectCount },
+                )}
+              </span>
+              <span>
+                {skill.holderCount === 0
+                  ? t("demand.nobody")
+                  : t("demand.holders", { count: skill.holderCount })}
+              </span>
             </div>
-          );
-        })
+            <button
+              type="button"
+              className="button secondary"
+              aria-label={t("common.addName", { name: skill.name })}
+              onClick={() => onAdd(skill.name)}
+            >
+              <Icon name="plus" size={14} />
+              {t("common.add")}
+            </button>
+          </div>
+        ))
       ) : (
-        <p className="team-empty">
-          This profile already covers every skill open projects ask for.
-        </p>
+        <p className="team-empty">{t("demand.empty")}</p>
       )}
     </aside>
   );

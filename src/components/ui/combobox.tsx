@@ -3,6 +3,7 @@
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { Icon } from "./icon";
 import type { SelectOption } from "./select";
+import { useLocale } from "@/stores/locale-store";
 
 // A text input that filters a list as you type. Only an option from the list
 // can be chosen: typing alone never sets the value, and leaving the field puts
@@ -13,7 +14,7 @@ export function Combobox({
   options,
   onChange,
   placeholder,
-  emptyText = "No matches",
+  emptyText,
   invalid = false,
   describedBy,
 }: {
@@ -29,6 +30,7 @@ export function Combobox({
   describedBy?: string;
 }) {
   const listId = `${useId()}-list`;
+  const { t } = useLocale();
   const listRef = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState(false);
   const [upward, setUpward] = useState(false);
@@ -150,7 +152,9 @@ export function Combobox({
               );
             })
           ) : (
-            <li className="select-empty">{emptyText}</li>
+            <li className="select-empty">
+              {emptyText ?? t("common.noMatches")}
+            </li>
           )}
         </ul>
       )}

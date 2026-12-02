@@ -15,6 +15,7 @@ import { formatDate } from "@/utils/format-date";
 import { EmployeeNotFound } from "./employee-not-found";
 import { EmployeeProfileSide } from "./employee-profile-side";
 import { jobTitleOf } from "@/utils/job-title";
+import { useLocale } from "@/stores/locale-store";
 
 export function EmployeeProfile({
   employeeId,
@@ -23,6 +24,7 @@ export function EmployeeProfile({
   employeeId: number;
   editAction?: ReactNode;
 }) {
+  const { t, locale } = useLocale();
   const { role } = useRole();
   const { employeeById, notice, clearNotice } = useEmployees();
   const employee = employeeById(employeeId);
@@ -45,7 +47,7 @@ export function EmployeeProfile({
   return (
     <>
       {!isEmployee && (
-        <BackLink href={paths.talent} label="Back to talent profiles" />
+        <BackLink href={paths.talent} label={t("common.backToTalent")} />
       )}
       <section className="card employee-hero">
         <div className="employee-identity">
@@ -60,8 +62,13 @@ export function EmployeeProfile({
                 className={`status ${currentProjects.length ? "staffed" : "matching"}`}
               >
                 {currentProjects.length
-                  ? `On ${currentProjects.length} ${currentProjects.length === 1 ? "project" : "projects"}`
-                  : "Free"}
+                  ? t(
+                      currentProjects.length === 1
+                        ? "profile.onProjects.one"
+                        : "profile.onProjects.other",
+                      { count: currentProjects.length },
+                    )
+                  : t("available.free")}
               </span>
             </div>
             <p>{jobTitleOf(employee.role)}</p>
@@ -72,15 +79,17 @@ export function EmployeeProfile({
               </span>
               <span>
                 <Icon name="clock" size={14} />
-                {employee.experience} years experience
+                {t("profile.yearsExperience", { count: employee.experience })}
               </span>
               <span>
                 <Icon name="users" size={14} />
                 {employee.accessRole === "Manager"
-                  ? "Manager · oversees every team"
+                  ? t("profile.managerOversees")
                   : lead?.id === employee.id
-                    ? "Leads their own team"
-                    : `Reports to ${lead?.name ?? "no one yet"}`}
+                    ? t("profile.leadsOwnTeam")
+                    : t("profile.reportsTo", {
+                        name: lead?.name ?? t("profile.noOne"),
+                      })}
               </span>
             </div>
           </div>
@@ -92,8 +101,8 @@ export function EmployeeProfile({
             href={isEmployee ? paths.myAssignments : paths.matching}
           >
             {isEmployee
-              ? "View project opportunities"
-              : "Find matching projects"}
+              ? t("profile.viewOpportunities")
+              : t("profile.findProjects")}
           </Link>
         </div>
       </section>
@@ -106,10 +115,12 @@ export function EmployeeProfile({
                 <Icon name="trend" />
               </span>
               <div>
-                <small>Current projects</small>
+                <small>{t("common.currentProjects")}</small>
                 <strong>{currentProjects.length}</strong>
                 <p>
-                  {currentProjects.length ? "In progress" : "Free for new work"}
+                  {currentProjects.length
+                    ? t("common.inProgress")
+                    : t("common.freeForWork")}
                 </p>
               </div>
             </div>
@@ -118,12 +129,12 @@ export function EmployeeProfile({
                 <Icon name="briefcase" />
               </span>
               <div>
-                <small>Projects completed</small>
+                <small>{t("profile.projectsCompleted")}</small>
                 <strong>{history.length}</strong>
                 <p>
                   {history[0]
-                    ? `Latest: ${history[0].project.name}`
-                    : "None yet"}
+                    ? t("profile.latest", { name: history[0].project.name })
+                    : t("profile.noneYet")}
                 </p>
               </div>
             </div>
@@ -132,10 +143,13 @@ export function EmployeeProfile({
                 <Icon name="target" />
               </span>
               <div>
-                <small>Skills verified</small>
+                <small>{t("profile.skillsVerified")}</small>
                 <strong>{verified}</strong>
                 <p>
-                  {advanced} of {skills.length} advanced or higher
+                  {t("profile.advancedOf", {
+                    count: advanced,
+                    total: skills.length,
+                  })}
                 </p>
               </div>
             </div>
@@ -144,14 +158,14 @@ export function EmployeeProfile({
           <section className="card profile-content-card">
             <div className="section-head">
               <div>
-                <h2>Skills & expertise</h2>
-                <p>Proficiency levels, and which ones a lead has verified</p>
+                <h2>{t("profile.expertise")}</h2>
+                <p>{t("profile.expertiseLede")}</p>
               </div>
               <Link
                 className="text-button"
                 href={paths.employeeSkills(employee.id)}
               >
-                Manage skills <Icon name="arrow" size={14} />
+                {t("common.manageSkills")} <Icon name="arrow" size={14} />
               </Link>
             </div>
             <div className="expertise-list">
@@ -167,10 +181,12 @@ export function EmployeeProfile({
                     {skill.verified ? (
                       <span className="verified-label">
                         <Icon name="check" size={11} />
-                        Verified
+                        {t("common.verified")}
                       </span>
                     ) : (
-                      <span className="unverified-label">Not verified</span>
+                      <span className="unverified-label">
+                        {t("common.notVerified")}
+                      </span>
                     )}
                   </div>
                 </div>
@@ -181,13 +197,12 @@ export function EmployeeProfile({
           <section className="card profile-content-card">
             <div className="section-head">
               <div>
-                <h2>Project history</h2>
-                <p>
-                  Projects {employee.name.split(" ")[0]} worked on until a lead
-                  ended them
-                </p>
+                <h2>{t("profile.history")}</h2>
+                <p>{t("profile.historyLede", { name: employee.firstName })}</p>
               </div>
-              <span className="history-total">{history.length} completed</span>
+              <span className="history-total">
+                {t("profile.completedCount", { count: history.length })}
+              </span>
             </div>
             {history.length ? (
               <div className="project-history-list">
@@ -203,25 +218,26 @@ export function EmployeeProfile({
                     <div className="project-history-copy">
                       <div>
                         <strong>{project.name}</strong>
-                        <span className="status staffed">Completed</span>
+                        <span className="status staffed">
+                          {t("status.Completed")}
+                        </span>
                       </div>
                       <p>
                         {project.client} · {project.role}
                       </p>
                       <small>
                         <Icon name="calendar" size={13} />
-                        Joined {formatDate(joinedAt)} · Ended{" "}
-                        {formatDate(endedAt)}
+                        {t("profile.joinedEnded", {
+                          joined: formatDate(joinedAt, locale),
+                          ended: formatDate(endedAt, locale),
+                        })}
                       </small>
                     </div>
                   </Link>
                 ))}
               </div>
             ) : (
-              <p className="section-empty">
-                No completed projects yet. Projects appear here once a team lead
-                ends them.
-              </p>
+              <p className="section-empty">{t("profile.historyEmpty")}</p>
             )}
           </section>
         </div>

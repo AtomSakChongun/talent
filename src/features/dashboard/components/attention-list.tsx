@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { paths } from "@/config/paths";
 import type { ProjectPriority } from "@/types/models";
+import { useLocale } from "@/stores/locale-store";
 
 export type AttentionItem = {
   projectId: number;
@@ -18,16 +21,17 @@ export function AttentionList({
   items: AttentionItem[];
   onSelect: (projectId: number) => void;
 }) {
+  const { t } = useLocale();
   return (
     <section className="card">
       <div className="section-head">
         <div>
-          <h2>Projects needing attention</h2>
-          <p>Staffing decisions waiting for action</p>
+          <h2>{t("attention.title")}</h2>
+          <p>{t("attention.lede")}</p>
         </div>
         <Link
           className="icon-button"
-          aria-label="Open projects"
+          aria-label={t("attention.open")}
           href={paths.projects}
         >
           <Icon name="arrow" />
@@ -44,7 +48,9 @@ export function AttentionList({
             >
               <span
                 className={`priority-dot ${item.priority.toLowerCase()}`}
-                aria-label={`${item.priority} priority`}
+                aria-label={t("priority.label", {
+                  priority: t(`priority.${item.priority}`),
+                })}
               />
               <div>
                 <strong>{item.name}</strong>
@@ -55,10 +61,7 @@ export function AttentionList({
             </Link>
           ))
         ) : (
-          <p className="attention-empty">
-            Every project is fully staffed. New projects appear here until their
-            team is complete.
-          </p>
+          <p className="attention-empty">{t("attention.empty")}</p>
         )}
       </div>
     </section>

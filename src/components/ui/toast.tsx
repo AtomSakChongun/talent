@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Icon } from "./icon";
+import { useLocale } from "@/stores/locale-store";
 
 // The status region stays mounted so screen readers announce each message.
 // A success note fades on its own; an error stays until dismissed, since it
@@ -15,6 +16,7 @@ export function Toast({
   tone?: "success" | "error";
   onDismiss: () => void;
 }) {
+  const { t } = useLocale();
   const isError = tone === "error";
 
   useEffect(() => {
@@ -38,7 +40,7 @@ export function Toast({
           <button
             className="toast-close"
             onClick={onDismiss}
-            aria-label="Dismiss notification"
+            aria-label={t("common.dismiss")}
           >
             <Icon name="close" size={14} />
           </button>

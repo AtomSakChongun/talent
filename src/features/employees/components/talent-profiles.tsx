@@ -17,10 +17,12 @@ import { useSkilledEmployees } from "@/stores/skills-store";
 import type { Employee } from "@/types/models";
 import { ProfilePanel } from "./profile-panel";
 import { jobTitleOf } from "@/utils/job-title";
+import { useLocale } from "@/stores/locale-store";
 
 const ANY_LOAD = 99;
 
 export function TalentProfiles({ canAdd }: { canAdd: boolean }) {
+  const { t } = useLocale();
   const employees = useSkilledEmployees(useEmployees().employees);
   const { activeProjectsOf } = useAssignments();
   const [query, setQuery] = useState("");
@@ -38,13 +40,13 @@ export function TalentProfiles({ canAdd }: { canAdd: boolean }) {
   return (
     <>
       <PageHeader
-        title="Talent profiles"
-        description="Find the right people, understand their strengths, and support their growth."
+        title={t("talent.title")}
+        description={t("talent.lede")}
         action={
           canAdd && (
             <Link className="button primary" href={paths.newEmployee}>
               <Icon name="plus" />
-              Add employee
+              {t("addEmployee.title")}
             </Link>
           )
         }
@@ -55,33 +57,35 @@ export function TalentProfiles({ canAdd }: { canAdd: boolean }) {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search people, roles, or skills..."
+            placeholder={t("talent.search")}
           />
         </label>
         <SoonButton>
           <Icon name="filter" />
-          Filters
+          {t("common.filters")}
         </SoonButton>
         <Select
-          label="Current projects"
+          label={t("common.currentProjects")}
           value={maxProjects}
           onChange={setMaxProjects}
           options={[
-            { value: ANY_LOAD, label: "Everyone" },
-            { value: 0, label: "Free for new work" },
-            { value: 1, label: "On 1 project or fewer" },
+            { value: ANY_LOAD, label: t("talent.everyone") },
+            { value: 0, label: t("common.freeForWork") },
+            { value: 1, label: t("talent.oneOrFewer") },
           ]}
         />
-        <span className="toolbar-count">{filtered.length} employees</span>
+        <span className="toolbar-count">
+          {t("common.employeesCount", { count: filtered.length })}
+        </span>
       </div>
       <div className="talent-layout">
         <section className="card table-card">
           <div className="talent-table">
             <div className="table-head">
-              <span>Employee</span>
-              <span>Core skills</span>
-              <span>Experience</span>
-              <span>Current projects</span>
+              <span>{t("common.employee")}</span>
+              <span>{t("talent.coreSkills")}</span>
+              <span>{t("common.experience")}</span>
+              <span>{t("common.currentProjects")}</span>
               <span />
             </div>
             {pager.pageItems.map((employee) => (
@@ -110,8 +114,14 @@ export function TalentProfiles({ canAdd }: { canAdd: boolean }) {
                 </div>
                 <div>
                   <strong>
-                    {employee.experience}{" "}
-                    {employee.experience === 1 ? "year" : "years"}
+                    {t(
+                      employee.experience === 1
+                        ? "common.year"
+                        : "common.years",
+                      {
+                        count: employee.experience,
+                      },
+                    )}
                   </strong>
                   <span className="cell-sub">{employee.level}</span>
                 </div>
@@ -122,13 +132,18 @@ export function TalentProfiles({ canAdd }: { canAdd: boolean }) {
                       <>
                         <strong>
                           {current.length
-                            ? `${current.length} ${current.length === 1 ? "project" : "projects"}`
-                            : "Free"}
+                            ? t(
+                                current.length === 1
+                                  ? "common.projectCount.one"
+                                  : "common.projectCount.other",
+                                { count: current.length },
+                              )
+                            : t("available.free")}
                         </strong>
                         <span>
                           {current.length
                             ? current.map((project) => project.name).join(", ")
-                            : "Not on a project"}
+                            : t("common.notOnProject")}
                         </span>
                       </>
                     );
@@ -140,7 +155,7 @@ export function TalentProfiles({ canAdd }: { canAdd: boolean }) {
           </div>
           <Pagination
             {...pager}
-            noun="employees"
+            noun={t("common.employees")}
             onPageChange={pager.setPage}
             onPageSizeChange={pager.setPageSize}
           />

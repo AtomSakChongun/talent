@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { paths } from "@/config/paths";
 import { useEmployees } from "@/stores/employees-store";
+import { useLocale } from "@/stores/locale-store";
 import { useProjects } from "@/stores/projects-store";
 import type { ActionResult } from "@/types/action-result";
 import type {
@@ -80,6 +81,7 @@ export function AssignmentsProvider({
   actions: AssignmentActions;
   children: ReactNode;
 }) {
+  const { t } = useLocale();
   const router = useRouter();
   const { projects } = useProjects();
   const { employees } = useEmployees();
@@ -168,10 +170,16 @@ export function AssignmentsProvider({
           (item.status === "Accepted" || item.status === "Declined");
         const completedNow =
           item.status === "Completed" && isNews(item.completedAt);
+        const names = { name: employee.name, project: project.name };
         const response =
           item.status === "Accepted"
-            ? "accepted"
-            : `declined${item.declineReason ? ` (“${item.declineReason}”)` : ""}`;
+            ? t("notif.accepted", names)
+            : item.declineReason
+              ? t("notif.declinedReason", {
+                  ...names,
+                  reason: item.declineReason,
+                })
+              : t("notif.declined", names);
 
         // Invitations to the viewer; a lead can be invited too.
         const mine = item.employeeId === currentEmployeeId;
@@ -181,7 +189,10 @@ export function AssignmentsProvider({
             return [
               {
                 ...base,
-                text: `${item.requestedBy.name} invited you to join ${project.name}`,
+                text: t("notif.invitedYou", {
+                  lead: item.requestedBy.name,
+                  project: project.name,
+                }),
                 href: paths.myAssignments,
                 at: item.requestedAt,
               },
@@ -191,7 +202,7 @@ export function AssignmentsProvider({
             return [
               {
                 ...base,
-                text: `${project.name} has ended and was added to your history`,
+                text: t("notif.ended", { project: project.name }),
                 href:
                   role === "Lead"
                     ? paths.employee(employee.id)
@@ -207,7 +218,7 @@ export function AssignmentsProvider({
           return [
             {
               ...base,
-              text: `${employee.name} ${response} ${project.name}`,
+              text: response,
               href: paths.project(project.id),
               at: item.respondedAt ?? item.requestedAt,
             },
@@ -217,9 +228,7 @@ export function AssignmentsProvider({
           return [
             {
               ...base,
-              text: respondedNow
-                ? `${employee.name} ${response} ${project.name}`
-                : `${employee.name} was invited to ${project.name}`,
+              text: respondedNow ? response : t("notif.wasInvited", names),
               href: paths.employee(employee.id),
               at: item.respondedAt ?? item.requestedAt,
             },

@@ -2,13 +2,11 @@
 
 import { useId, useRef, useState, type ClipboardEvent, type Ref } from "react";
 import { Icon } from "@/components/ui/icon";
+import { useLocale } from "@/stores/locale-store";
 
 export type SkillOption = { name: string; people: number };
 
 const MAX_SUGGESTIONS = 8;
-
-const peopleLabel = (count: number) =>
-  count === 0 ? "No one yet" : `${count} ${count === 1 ? "person" : "people"}`;
 
 // A text field that suggests skills people already have. Unlike Combobox,
 // what's typed is the value, so a skill nobody lists yet can be asked for too.
@@ -42,6 +40,11 @@ export function SkillNameInput({
   invalid: boolean;
   describedBy?: string;
 }) {
+  const { t } = useLocale();
+  const peopleLabel = (count: number) =>
+    count === 0
+      ? t("skillInput.noOne")
+      : t(count === 1 ? "common.people.one" : "common.people.other", { count });
   const listId = `${useId()}-list`;
   const listRef = useRef<HTMLUListElement>(null);
   // Set once the row is settled, so the blur that follows as focus moves on
@@ -136,7 +139,7 @@ export function SkillNameInput({
         aria-invalid={invalid}
         aria-describedby={describedBy}
         value={value}
-        placeholder="Search or type a skill"
+        placeholder={t("skillInput.placeholder")}
         onFocus={() => {
           settled.current = false;
         }}
@@ -178,7 +181,7 @@ export function SkillNameInput({
           ref={listRef}
           id={listId}
           role="listbox"
-          aria-label="Suggested skills"
+          aria-label={t("skillInput.suggested")}
           className={`select-list skill-name-list ${upward ? "upward" : ""}`}
         >
           {items.map((item, index) => (
@@ -195,7 +198,8 @@ export function SkillNameInput({
             >
               {item.custom ? (
                 <span>
-                  <Icon name="plus" size={14} /> Use “{item.name}”
+                  <Icon name="plus" size={14} />{" "}
+                  {t("skillInput.use", { name: item.name })}
                 </span>
               ) : (
                 <span>{item.name}</span>

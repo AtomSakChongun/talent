@@ -1,6 +1,7 @@
 "use server";
 
 import { MIN_PASSWORD_LENGTH } from "@/config/auth";
+import { getTranslator } from "@/lib/locale";
 import { getSession } from "@/lib/session";
 import type { EmployeeInput } from "@/stores/employees-store";
 import { createUser } from "../api/create-user";
@@ -19,41 +20,42 @@ export async function createUserAction(
 ): Promise<CreateUserResult> {
   // Checked here too, not just by hiding the page.
   const user = await getSession();
+  const t = await getTranslator();
   if (!canAddEmployees(user)) {
     return {
       ok: false,
-      message: "Only managers and team leads can add employees.",
+      message: t("form.err.cantAdd"),
     };
   }
   if (!canGrantRole(user, input.accessRole)) {
     return {
       ok: false,
       field: "accessRole",
-      message: "Team leads can only add employees.",
+      message: t("form.err.leadsOnlyEmployees"),
     };
   }
   if (password.length < MIN_PASSWORD_LENGTH) {
     return {
       ok: false,
       field: "password",
-      message: `Use at least ${MIN_PASSWORD_LENGTH} characters.`,
+      message: t("form.err.passwordShort", { count: MIN_PASSWORD_LENGTH }),
     };
   }
   if (!input.employeeCode?.trim()) {
     return {
       ok: false,
       field: "employeeCode",
-      message: "Enter their employee ID.",
+      message: t("form.err.code"),
     };
   }
   if (!input.employment?.trim()) {
     return {
       ok: false,
       field: "employment",
-      message: "Choose an employment type.",
+      message: t("form.err.employment"),
     };
   }
-  const checked = await toUserFields(input);
+  const checked = await toUserFields(input, t);
   if (!checked.ok) return checked;
 
   try {
@@ -64,6 +66,6 @@ export async function createUserAction(
       id: typeof created?.id === "number" ? created.id : null,
     };
   } catch (error) {
-    return apiErrorResult(error, "create the profile");
+    return apiErrorResult(error, "action.createProfile", t);
   }
 }

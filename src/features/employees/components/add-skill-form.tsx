@@ -3,20 +3,28 @@
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/ui/icon";
 import { Select } from "@/components/ui/select";
+import { useLocale } from "@/stores/locale-store";
 
 export function AddSkillForm({
   categories,
+  initialName = "",
   onAdd,
   onClose,
 }: {
   /** Category names from the backend (or the built-in fallback). */
   categories: string[];
+  /** A skill name to start with; its category is then left for the user. */
+  initialName?: string;
   /** Resolves with an error message, or null once the skill is added. */
   onAdd: (name: string, category: string) => Promise<string | null>;
   onClose: () => void;
 }) {
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState(categories[0] ?? "");
+  const { t } = useLocale();
+  const [name, setName] = useState(initialName);
+  // A suggested skill has no category, so the user picks one.
+  const [category, setCategory] = useState(
+    initialName ? "" : (categories[0] ?? ""),
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -25,7 +33,11 @@ export function AddSkillForm({
     if (saving) return;
     const trimmed = name.trim();
     if (!trimmed) {
-      setError("Enter a skill name.");
+      setError(t("addSkill.enterName"));
+      return;
+    }
+    if (!category) {
+      setError(t("skills.err.categoryList"));
       return;
     }
     setSaving(true);
@@ -43,23 +55,21 @@ export function AddSkillForm({
     >
       <div className="add-skill-title">
         <div>
-          <h3 id="add-skill-heading">Add a skill</h3>
-          <p>
-            It’s saved to the profile straight away, at the lowest proficiency.
-          </p>
+          <h3 id="add-skill-heading">{t("addSkill.title")}</h3>
+          <p>{t("addSkill.lede")}</p>
         </div>
         <button
           type="button"
           className="panel-close"
           onClick={onClose}
-          aria-label="Close add skill"
+          aria-label={t("addSkill.close")}
         >
           <Icon name="close" />
         </button>
       </div>
       <div className="add-skill-fields">
         <label className="field">
-          <span>Skill name</span>
+          <span>{t("addSkill.name")}</span>
           <input
             autoFocus
             value={name}
@@ -67,17 +77,21 @@ export function AddSkillForm({
               setName(event.target.value);
               setError(null);
             }}
-            placeholder="e.g. Next.js"
+            placeholder={t("addSkill.namePh")}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? "add-skill-error" : undefined}
           />
         </label>
         <div className="field">
-          <span id="skill-category-label">Category</span>
+          <span id="skill-category-label">{t("addSkill.category")}</span>
           <Select
             labelledBy="skill-category-label"
             value={category}
-            onChange={setCategory}
+            onChange={(value) => {
+              setCategory(value);
+              setError(null);
+            }}
+            placeholder={t("addSkill.categoryPh")}
             options={categories.map((item) => ({
               value: item,
               label: item,
@@ -90,7 +104,7 @@ export function AddSkillForm({
           disabled={saving}
           aria-busy={saving}
         >
-          {saving ? "Adding…" : "Add to profile"}
+          {saving ? t("common.adding") : t("addSkill.submit")}
         </button>
       </div>
       {error && (

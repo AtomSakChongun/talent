@@ -1,9 +1,12 @@
+"use client";
+
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { Tag } from "@/components/ui/tag";
 import type { Match } from "../types";
 import { ScoreBreakdown } from "./score-breakdown";
 import { jobTitleOf } from "@/utils/job-title";
+import { useLocale } from "@/stores/locale-store";
 
 export function MatchCard({
   match,
@@ -21,18 +24,22 @@ export function MatchCard({
   sentLabel?: string;
   onToggleShortlist: () => void;
 }) {
+  const { t } = useLocale();
   const { employee } = match;
   const isBest = rank === 1;
 
   return (
     <article className={`card match-card ${isBest ? "best" : ""}`}>
-      {isBest && <div className="best-label">Best match</div>}
+      {isBest && <div className="best-label">{t("match.best")}</div>}
       <div className="rank">{rank}</div>
       <Avatar employee={employee} />
       <div className="match-person">
         <h2>{employee.name}</h2>
         <p>
-          {jobTitleOf(employee.role)} · {employee.experience} years
+          {jobTitleOf(employee.role)} ·{" "}
+          {t(employee.experience === 1 ? "common.year" : "common.years", {
+            count: employee.experience,
+          })}
         </p>
         <div className="tags">
           {employee.skills.slice(0, 4).map((skill) => (
@@ -49,11 +56,12 @@ export function MatchCard({
           </span>
           <p>
             <strong>
-              {match.matched.length} of {requiredSkillCount} required skills
+              {t("match.skillsOf", {
+                count: match.matched.length,
+                total: requiredSkillCount,
+              })}
             </strong>
-            <small>
-              {match.matched.join(", ") || "Transferable expertise"}
-            </small>
+            <small>{match.matched.join(", ") || t("match.transferable")}</small>
           </p>
         </div>
         <div>
@@ -63,13 +71,18 @@ export function MatchCard({
           <p>
             <strong>
               {match.activeProjects
-                ? `On ${match.activeProjects} ${match.activeProjects === 1 ? "project" : "projects"}`
-                : "Free for new work"}
+                ? t(
+                    match.activeProjects === 1
+                      ? "profile.onProjects.one"
+                      : "profile.onProjects.other",
+                    { count: match.activeProjects },
+                  )
+                : t("common.freeForWork")}
             </strong>
             <small>
               {match.activeProjects
-                ? "Currently assigned elsewhere"
-                : "Not on any project right now"}
+                ? t("match.elsewhere")
+                : t("match.notOnAny")}
             </small>
           </p>
         </div>
@@ -86,10 +99,10 @@ export function MatchCard({
         ) : shortlisted ? (
           <>
             <Icon name="check" />
-            Shortlisted
+            {t("match.shortlisted")}
           </>
         ) : (
-          "Add to shortlist"
+          t("match.add")
         )}
       </button>
     </article>

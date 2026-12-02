@@ -4,6 +4,7 @@ import {
   ROLE_BY_ID,
 } from "@/config/auth";
 import { ApiError } from "@/lib/api-client";
+import type { MessageKey, Translate } from "@/lib/i18n";
 import type { EmployeeInput } from "@/stores/employees-store";
 import type { UserFields } from "../api/create-user";
 import { getEmploymentTypes } from "../api/get-employment-types";
@@ -38,56 +39,57 @@ const fail = (field: EmployeeFormField, message: string): FieldError => ({
  */
 export async function toUserFields(
   input: EmployeeInput,
+  t: Translate,
 ): Promise<{ ok: true; fields: UserFields } | FieldError> {
   if (!input.firstName.trim())
-    return fail("firstName", "Enter their first name.");
-  if (!input.lastName.trim()) return fail("lastName", "Enter their last name.");
+    return fail("firstName", t("form.err.firstName"));
+  if (!input.lastName.trim()) return fail("lastName", t("form.err.lastName"));
   const email = input.email.trim().toLowerCase();
-  if (!email) return fail("email", "Enter their work email.");
+  if (!email) return fail("email", t("form.err.email"));
   if (!isCompanyEmail(email))
-    return fail("email", `Use a @${COMPANY_EMAIL_DOMAIN} email.`);
-  if (!input.role.trim()) return fail("role", "Choose a job position.");
+    return fail(
+      "email",
+      t("form.err.emailDomain", { domain: COMPANY_EMAIL_DOMAIN }),
+    );
+  if (!input.role.trim()) return fail("role", t("form.err.role"));
   const roleId = roleIdOf(input.accessRole);
-  if (roleId === null) return fail("accessRole", "Choose an access role.");
+  if (roleId === null) return fail("accessRole", t("form.err.accessRole"));
   if (
     !Number.isInteger(input.experience) ||
     input.experience < 0 ||
     input.experience > MAX_EXPERIENCE
   )
-    return fail("experience", `Enter whole years from 0 to ${MAX_EXPERIENCE}.`);
+    return fail(
+      "experience",
+      t("form.err.experience", { max: MAX_EXPERIENCE }),
+    );
   if (input.accessRole === "Employee" && input.teamLeadId === null)
-    return fail("teamLeadId", "Choose a team lead.");
+    return fail("teamLeadId", t("form.err.lead"));
 
   const [levels, positions, employmentTypes] = await Promise.all([
     getLevels(),
     getJobPositions(),
     input.employment?.trim() ? getEmploymentTypes() : null,
   ]);
-  if (levels === null)
-    return fail("level", "Can’t load levels. Try again shortly.");
+  if (levels === null) return fail("level", t("form.err.loadLevels"));
   const levelId = levels.find((level) => level.value === input.level)?.id;
-  if (levelId === undefined) return fail("level", "Choose a level.");
-  if (positions === null)
-    return fail("role", "Can’t load job positions. Try again shortly.");
+  if (levelId === undefined) return fail("level", t("form.err.level"));
+  if (positions === null) return fail("role", t("form.err.loadPositions"));
   const position = input.role.trim().toLowerCase();
   const positionId = positions.find(
     ({ name }) => name.toLowerCase() === position,
   )?.id;
-  if (positionId === undefined)
-    return fail("role", "Choose a job position from the list.");
+  if (positionId === undefined) return fail("role", t("form.err.positionList"));
 
   let employmentTypeId: number | null = null;
   const employment = input.employment?.trim().toLowerCase();
   if (employment) {
     if (employmentTypes === null)
-      return fail(
-        "employment",
-        "Can’t load employment types. Try again shortly.",
-      );
+      return fail("employment", t("form.err.loadEmployment"));
     const found = employmentTypes.find(
       ({ name }) => name.toLowerCase() === employment,
     );
-    if (!found) return fail("employment", "Choose an employment type.");
+    if (!found) return fail("employment", t("form.err.employment"));
     employmentTypeId = found.id;
   }
 
@@ -125,32 +127,32 @@ const FIELD_HINTS: [RegExp, EmployeeFormField][] = [
 ];
 
 /** Explain a failed create or update, next to the field it's about if any. */
-export function apiErrorResult(error: unknown, failedTo: string): FieldError {
+export function apiErrorResult(
+  error: unknown,
+  failedTo: MessageKey,
+  t: Translate,
+): FieldError {
   if (!(error instanceof ApiError)) {
-    return { ok: false, message: "Can’t reach the server. Try again shortly." };
+    return { ok: false, message: t("err.offline") };
   }
   if (error.status === 401) {
-    return { ok: false, message: "Your session expired. Sign in again." };
+    return { ok: false, message: t("err.expired") };
   }
   // The backend checks roles from the token; a role changed since sign-in
   // only counts after signing in again.
   if (error.status === 403) {
-    return {
-      ok: false,
-      message:
-        "You don’t have permission to do this. If your role changed, sign in again.",
-    };
+    return { ok: false, message: t("err.forbidden") };
   }
   const detail = error.detail ?? "";
   if (error.status === 409) {
-    return fail("email", detail || "This email is already registered.");
+    return fail("email", detail || t("form.err.emailRegistered"));
   }
   const field = FIELD_HINTS.find(([pattern]) => pattern.test(detail))?.[1];
   if (field) return fail(field, detail);
   return {
     ok: false,
     message: detail
-      ? `Couldn’t ${failedTo}: ${detail}`
-      : `Couldn’t ${failedTo}. Try again.`,
+      ? t("err.failedDetail", { action: t(failedTo), detail })
+      : t("err.failed", { action: t(failedTo) }),
   };
 }

@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { paths } from "@/config/paths";
 import { useEmployees } from "@/stores/employees-store";
+import { useLocale } from "@/stores/locale-store";
 import { useSkills } from "@/stores/skills-store";
 import {
   SKILL_LEVELS,
@@ -88,6 +89,7 @@ export function SkillRequestsProvider({
   actions: SkillRequestActions;
   children: ReactNode;
 }) {
+  const { t } = useLocale();
   const { employeeById } = useEmployees();
   const { skillsOf, saveSkills } = useSkills();
   const [requests, setRequests] = useState(initialRequests);
@@ -137,7 +139,7 @@ export function SkillRequestsProvider({
     if (matrixId === undefined) {
       return {
         ok: false,
-        message: `${skill} isn’t saved on the server yet. Reload the page and try again.`,
+        message: t("requests.err.notSaved", { skill }),
       };
     }
     const result = await actions.request(matrixId, to);
@@ -191,15 +193,20 @@ export function SkillRequestsProvider({
           key: `skill:${item.id}:${item.status}`,
           text:
             item.status === "Approved"
-              ? `Your ${item.skill} level was approved at ${item.to}`
-              : `Your request to raise ${item.skill} to ${item.to} was declined`,
+              ? t("notif.approved", { skill: item.skill, level: item.to })
+              : t("notif.raiseDeclined", { skill: item.skill, level: item.to }),
           href: paths.employeeSkills(item.employeeId),
           at: item.respondedAt ?? item.requestedAt,
         }));
     }
     return pendingForReviewer(currentEmployeeId, role).map((item) => ({
       key: `skill:${item.id}:Pending`,
-      text: `${employeeById(item.employeeId)?.name ?? "Someone"} asked to raise ${item.skill} from ${item.from} to ${item.to}`,
+      text: t("notif.askedRaise", {
+        name: employeeById(item.employeeId)?.name ?? t("notif.someone"),
+        skill: item.skill,
+        from: item.from,
+        to: item.to,
+      }),
       href: paths.employeeSkills(item.employeeId),
       at: item.requestedAt,
     }));

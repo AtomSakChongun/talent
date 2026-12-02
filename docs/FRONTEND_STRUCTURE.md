@@ -158,7 +158,9 @@ export async function getEmployee(id: number): Promise<Employee | undefined> {
 - `src/stores/locale-store.tsx` — ภาษา UI (`en` / `th`) ใช้ `const { t } = useLocale()` แล้ว `t("nav.dashboard")`
   ข้อความทั้งหมดอยู่ใน `src/lib/i18n.ts` (เพิ่ม key ใน `en` แล้วต้องเพิ่มใน `th` ด้วย ไม่งั้น type error);
   ภาษาเก็บใน cookie `tm_locale` อ่านฝั่ง server ด้วย `getLocale()` (`src/lib/locale.ts`) สลับด้วย `LanguageSwitch` (topbar, หน้า login)
-  ตอนนี้แปลแล้วเฉพาะ shell (sidebar, topbar, แจ้งเตือน) และหน้า login — หน้าอื่นค่อยๆ ย้ายข้อความเข้า `i18n.ts`
+  **แปลครบทั้งเว็บแล้ว ห้ามเขียนข้อความ UI ตรงๆ ใน component** — ฝั่ง server (page, `generateMetadata`, server action) ใช้ `const t = await getTranslator()`;
+  server action ที่เรียก API ใช้ `runAction(call, "action.xxx")` (`src/utils/run-action.ts`) ซึ่งแปล error ให้เอง;
+  วันที่ใช้ `formatDate(date, locale)` (ภาษาไทยเป็นปี พ.ศ.); ข้อมูลจาก backend (ชื่อ skill, ตำแหน่ง, ระดับ Junior/Expert) แสดงตามที่ได้มา ไม่แปล
 - `src/stores/role-store.tsx` — role ที่กำลังดู (Manager / Lead / Employee)
 - `src/stores/employees-store.tsx` — รายชื่อพนักงาน **แหล่งเดียว** (`employees`, `employeeById`, `createEmployee`, `updateEmployee`)
   ทุกหน้าอ่านคนจาก `useEmployees()` ห้ามรับ `employees` เป็น props จาก server; สิทธิ์แก้ profile ตรวจฝั่ง server ด้วย `features/employees/utils/profile-access.ts`
@@ -228,7 +230,7 @@ export async function getEmployee(id: number): Promise<Employee | undefined> {
   - ตัวอักษร/ไอคอนสีเขียวใช้ `--green` (`#007a34`, ผ่าน 4.5:1) และห้ามเพิ่ม hex ใหม่นอก `:root`
 - **หน้าหรือ component ใหม่ให้ใช้ class/token ที่มีอยู่ก่อน** เพื่อให้หน้าตาเข้ากับดีไซน์
   ถ้าต้องเพิ่ม style ใหม่ ใช้ Tailwind utility ได้ แต่สีต้องอ้าง token เช่น `text-(--green)` อย่าใส่ hex ใหม่
-- ฟอนต์ DM Sans โหลดผ่าน `next/font` ใน `src/app/layout.tsx` (อย่าใช้ `@import url(...)`)
+- ฟอนต์ Noto Sans (+ Noto Sans Thai สำหรับตัวอักษรไทย) โหลดผ่าน `next/font` ใน `src/app/layout.tsx` (อย่าใช้ `@import url(...)`)
 - ถ้า markup ซ้ำกันหลายที่ ให้แยกเป็น component ใน `components/ui/` แทนการ copy
 - **ขนาดตัวอักษรใช้ token เท่านั้น** ห้ามเขียน px ใหม่ (ยกเว้นหัวข้อใหญ่/ตัวเลข KPI ที่มีอยู่แล้ว)
   `--text-micro` 11 (ป้าย/status) · `--text-caption` 12 · `--text-small` 13 · `--text-body` 14 (ค่าเริ่มต้นของ body) ·

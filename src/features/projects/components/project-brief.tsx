@@ -11,6 +11,7 @@ import type { ActionResult } from "@/types/action-result";
 import type { Project } from "@/types/models";
 import { formatDate } from "@/utils/format-date";
 import { canChangeProject } from "@/utils/project-access";
+import { useLocale } from "@/stores/locale-store";
 
 export function ProjectBrief({
   projectId,
@@ -20,6 +21,7 @@ export function ProjectBrief({
   /** The server's copy, for a project the list doesn't have yet. */
   loaded?: Project;
 }) {
+  const { t, locale } = useLocale();
   const router = useRouter();
   const { projects, selectProject, endProject, deleteProject } = useProjects();
   const { role } = useRole();
@@ -39,10 +41,10 @@ export function ProjectBrief({
         <div className="empty-icon">
           <Icon name="briefcase" />
         </div>
-        <h2>Project not found</h2>
-        <p>It may have been deleted, or the link is wrong.</p>
+        <h2>{t("brief.notFound")}</h2>
+        <p>{t("brief.notFoundBody")}</p>
         <Link className="button secondary" href={paths.projects}>
-          Back to projects
+          {t("brief.back")}
         </Link>
       </div>
     );
@@ -66,7 +68,7 @@ export function ProjectBrief({
       result = {
         ok: false,
         status: null,
-        message: "Can’t reach the server. Try again shortly.",
+        message: t("err.offline"),
       };
     }
     setBusy(false);
@@ -74,9 +76,7 @@ export function ProjectBrief({
       if (what === "delete" && result.status === 409) {
         // Someone was invited at some point, so ending is the way out.
         setConfirming("end");
-        setProblem(
-          "People have been invited to this project, so it can’t be deleted. You can end it instead.",
-        );
+        setProblem(t("brief.cantDelete"));
         return;
       }
       setProblem(result.message);
@@ -105,7 +105,7 @@ export function ProjectBrief({
               {project.name}
             </h1>
             <span className={`status ${project.status.toLowerCase()}`}>
-              {project.status}
+              {t(`status.${project.status}`)}
             </span>
           </div>
           <p>
@@ -115,16 +115,25 @@ export function ProjectBrief({
             {project.endedAt && (
               <span>
                 <Icon name="calendar" size={14} />
-                Ended {formatDate(project.endedAt)}
+                {t("common.ended", {
+                  date: formatDate(project.endedAt, locale),
+                })}
               </span>
             )}
             <span>
               <Icon name="users" size={14} />
-              {project.teamSize} people
+              {t(
+                project.teamSize === 1
+                  ? "common.people.one"
+                  : "common.people.other",
+                { count: project.teamSize },
+              )}
             </span>
             <span>
               <Icon name="target" size={14} />
-              {project.priority} priority
+              {t("priority.label", {
+                priority: t(`priority.${project.priority}`),
+              })}
             </span>
           </div>
         </div>
@@ -135,27 +144,27 @@ export function ProjectBrief({
               href={paths.matching}
               onClick={() => selectProject(project.id)}
             >
-              Compare all candidates
+              {t("brief.compare")}
             </Link>
             <Link
               className="button secondary"
               href={paths.editProject(project.id)}
             >
-              Edit
+              {t("brief.edit")}
             </Link>
             <button
               className="button danger"
               onClick={() => ask("delete")}
               disabled={confirming !== null}
             >
-              Delete
+              {t("brief.delete")}
             </button>
             <button
               className="button danger"
               onClick={() => ask("end")}
               disabled={confirming !== null}
             >
-              End project
+              {t("brief.end")}
             </button>
           </div>
         )}
@@ -169,12 +178,14 @@ export function ProjectBrief({
         >
           <div>
             <strong id="confirm-title">
-              {confirming === "end" ? "End" : "Delete"} {project.name}?
+              {t(confirming === "end" ? "brief.endAsk" : "brief.deleteAsk", {
+                name: project.name,
+              })}
             </strong>
             <p id="confirm-body">
               {confirming === "end"
-                ? "Everyone on the team keeps it in their project history, and invitations nobody has answered are withdrawn. This can’t be undone."
-                : "Only a project nobody was ever invited to can be deleted. This can’t be undone."}
+                ? t("brief.endBody")
+                : t("brief.deleteBody")}
             </p>
             {problem && (
               <p className="field-error" role="alert">
@@ -191,7 +202,9 @@ export function ProjectBrief({
               disabled={busy}
               autoFocus
             >
-              {confirming === "end" ? "Keep running" : "Keep project"}
+              {confirming === "end"
+                ? t("brief.keepRunning")
+                : t("brief.keepProject")}
             </button>
             <button
               className="button danger-solid"
@@ -201,11 +214,11 @@ export function ProjectBrief({
             >
               {confirming === "end"
                 ? busy
-                  ? "Ending…"
-                  : "End project"
+                  ? t("brief.ending")
+                  : t("brief.end")
                 : busy
-                  ? "Deleting…"
-                  : "Delete project"}
+                  ? t("brief.deleting")
+                  : t("brief.deleteProject")}
             </button>
           </div>
         </div>

@@ -1,6 +1,9 @@
+"use client";
+
 import { Avatar } from "@/components/ui/avatar";
 import { Tag } from "@/components/ui/tag";
 import type { Employee, Project } from "@/types/models";
+import { useLocale } from "@/stores/locale-store";
 
 // Which required skills the planned team already covers, and where the gaps
 // are. Pending and confirmed people count as planned but render faded.
@@ -18,11 +21,12 @@ export function RequirementCoverage({
   planned: Employee[];
   recommended?: Employee[];
 }) {
+  const { t } = useLocale();
   if (!teamKnown) {
     return (
       <section className="card coverage-card">
         <div className="section-head">
-          <h2>Required skills</h2>
+          <h2>{t("pform.required")}</h2>
         </div>
         <div className="tags coverage-tags">
           {project.skills.map((skill) => (
@@ -42,9 +46,12 @@ export function RequirementCoverage({
     <section className="card coverage-card">
       <div className="section-head">
         <div>
-          <h2>Required skills</h2>
+          <h2>{t("pform.required")}</h2>
           <p>
-            {covered} of {project.skills.length} covered by the planned team
+            {t("coverage.covered", {
+              count: covered,
+              total: project.skills.length,
+            })}
           </p>
         </div>
       </div>
@@ -81,11 +88,16 @@ export function RequirementCoverage({
                 </>
               ) : (
                 <span className="coverage-gap">
-                  Not covered yet
+                  {t("coverage.notYet")}
                   {recommended &&
                     (candidates
-                      ? ` · ${candidates} recommended ${candidates === 1 ? "person has" : "people have"} it`
-                      : " · no one available has it")}
+                      ? t(
+                          candidates === 1
+                            ? "coverage.recommended.one"
+                            : "coverage.recommended.other",
+                          { count: candidates },
+                        )
+                      : t("coverage.noOne"))}
                 </span>
               )}
             </li>

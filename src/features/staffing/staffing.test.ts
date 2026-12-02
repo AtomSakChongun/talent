@@ -99,4 +99,5 @@ test("the open assignment counts, otherwise the newest", () => {
 test("UTC timestamps are shown as local dates", () => {
   assert.equal(formatDate("2026-11-24T20:00:00Z"), "Nov 25, 2026");
   assert.equal(formatDate("2026-11-24"), "Nov 24, 2026");
+  assert.equal(formatDate("2026-12-02", "th"), "2 ธ.ค. 2569");
 });

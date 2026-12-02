@@ -1,10 +1,13 @@
 // Dates read the same on the server and in every browser.
 const TIME_ZONE = "Asia/Bangkok";
 
-/** Takes a date (2026-11-24) or a UTC timestamp, shown in local time. */
-export function formatDate(date: string) {
-  if (!date) return "TBD";
-  return new Intl.DateTimeFormat("en-US", {
+/**
+ * Takes a date (2026-11-24) or a UTC timestamp, shown in local time.
+ * Thai uses th-TH, so years are Buddhist era (2 ธ.ค. 2569).
+ */
+export function formatDate(date: string, locale: "en" | "th" = "en") {
+  if (!date) return "";
+  return new Intl.DateTimeFormat(locale === "th" ? "th-TH" : "en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",

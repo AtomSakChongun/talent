@@ -1,16 +1,20 @@
+"use client";
+
 import type { Match } from "../types";
+import { useLocale } from "@/stores/locale-store";
 
 const PARTS = [
-  { key: "skills", label: "Skills", max: 65 },
-  { key: "capacity", label: "Free time", max: 20 },
-  { key: "experience", label: "Experience", max: 8 },
-  { key: "role", label: "Role", max: 8 },
+  { key: "skills", label: "score.skills", max: 65 },
+  { key: "capacity", label: "score.free", max: 20 },
+  { key: "experience", label: "score.experience", max: 8 },
+  { key: "role", label: "score.role", max: 8 },
 ] as const;
 
 // The score as a number plus the points behind it, instead of a bare ring.
 export function ScoreBreakdown({ match }: { match: Match }) {
-  const summary = PARTS.map(
-    ({ key, label, max }) => `${label} ${match.parts[key]} of ${max}`,
+  const { t } = useLocale();
+  const summary = PARTS.map(({ key, label, max }) =>
+    t("score.part", { label: t(label), value: match.parts[key], max }),
   ).join(", ");
 
   return (
@@ -24,7 +28,7 @@ export function ScoreBreakdown({ match }: { match: Match }) {
               key={key}
               className={`part-${key}`}
               style={{ width: `${match.parts[key]}%` }}
-              title={`${label}: ${match.parts[key]}`}
+              title={`${t(label)}: ${match.parts[key]}`}
             />
           ) : null,
         )}
@@ -34,13 +38,14 @@ export function ScoreBreakdown({ match }: { match: Match }) {
 }
 
 export function ScoreLegend() {
+  const { t } = useLocale();
   return (
     <p className="score-legend">
-      Score =
+      {t("score.equals")}
       {PARTS.map(({ key, label, max }) => (
         <span key={key}>
           <i className={`part-${key}`} aria-hidden="true" />
-          {label} <small>/{max}</small>
+          {t(label)} <small>/{max}</small>
         </span>
       ))}
     </p>

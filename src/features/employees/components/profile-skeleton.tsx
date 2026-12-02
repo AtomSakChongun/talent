@@ -1,6 +1,10 @@
+"use client";
+
+import { useLocale } from "@/stores/locale-store";
 export function ProfileSkeleton() {
+  const { t } = useLocale();
   return (
-    <div aria-busy="true" aria-label="Loading profile">
+    <div aria-busy="true" aria-label={t("common.loadingProfile")}>
       <section className="card employee-hero">
         <div className="employee-identity">
           <div className="profile-avatar skeleton" />

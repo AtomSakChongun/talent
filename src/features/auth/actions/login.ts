@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { COMPANY_EMAIL_DOMAIN, isCompanyEmail } from "@/config/auth";
 import { homeFor } from "@/config/paths";
+import { getTranslator } from "@/lib/locale";
 import { createSession } from "@/lib/session";
 import { authenticate } from "../api/authenticate";
 import type { LoginState } from "../types";
@@ -24,12 +25,13 @@ export async function login(
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
+  const t = await getTranslator();
   const errors: LoginState["errors"] = {};
-  if (!email) errors.email = "Enter your work email.";
+  if (!email) errors.email = t("login.enterEmail");
   else if (!isCompanyEmail(email)) {
-    errors.email = `Use your @${COMPANY_EMAIL_DOMAIN} work email.`;
+    errors.email = t("login.useWorkEmail", { domain: COMPANY_EMAIL_DOMAIN });
   }
-  if (!password) errors.password = "Enter your password.";
+  if (!password) errors.password = t("login.enterPassword");
   if (errors.email || errors.password) return { email, errors };
 
   let result: Awaited<ReturnType<typeof authenticate>>;
@@ -38,11 +40,11 @@ export async function login(
   } catch {
     return {
       email,
-      errors: { form: "Can’t reach the sign-in service. Try again shortly." },
+      errors: { form: t("login.unreachable") },
     };
   }
   if (!result) {
-    return { email, errors: { form: "Email or password is incorrect." } };
+    return { email, errors: { form: t("login.incorrect") } };
   }
 
   await createSession(result.user, result);

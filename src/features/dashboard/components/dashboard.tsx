@@ -15,12 +15,14 @@ import { MetricCard } from "./metric-card";
 import { RecentlyAvailable } from "./recently-available";
 import { RecentlyCompleted } from "./recently-completed";
 import { SkillCoverage } from "./skill-coverage";
+import { useLocale } from "@/stores/locale-store";
 
 export function Dashboard() {
   const employees = useSkilledEmployees(useEmployees().employees);
   const { role } = useRole();
   const { projects, selectProject } = useProjects();
   const { assignments, activeProjectsOf } = useAssignments();
+  const { t } = useLocale();
   const isLead = role === "Lead";
 
   // Managers don't take projects, so they aren't counted as free or busy.
@@ -47,12 +49,15 @@ export function Dashboard() {
         projectId: project.id,
         name: project.name,
         need: [
-          open && `Needs ${open} more ${open === 1 ? "person" : "people"}`,
-          awaiting && `${awaiting} awaiting reply`,
+          open &&
+            t(open === 1 ? "dashboard.needs.one" : "dashboard.needs.other", {
+              count: open,
+            }),
+          awaiting && t("dashboard.awaitingReply", { count: awaiting }),
         ]
           .filter(Boolean)
           .join(" · "),
-        due: `${joined} of ${project.teamSize} joined`,
+        due: t("dashboard.joinedOf", { joined, size: project.teamSize }),
         priority: project.priority,
       };
     });
@@ -73,47 +78,52 @@ export function Dashboard() {
   return (
     <>
       <PageHeader
-        title="Overview"
+        title={t("dashboard.title")}
         description={
-          isLead
-            ? "Who’s free, which projects still need people, and what just ended."
-            : "Staffing across the organization: who’s free and which projects need people."
+          isLead ? t("dashboard.leadLede") : t("dashboard.managerLede")
         }
         action={
           <Link className="button primary" href={paths.projects}>
             <Icon name="plus" />
-            New project
+            {t("dashboard.newProject")}
           </Link>
         }
       />
       <div className="metrics-grid">
         <MetricCard
-          label="Total employees"
+          label={t("dashboard.total")}
           value={String(employees.length)}
           note={[
-            `${people.length - free} on a project`,
+            t("dashboard.onProject", { count: people.length - free }),
             managers > 0 &&
-              `${managers} ${managers === 1 ? "manager" : "managers"}`,
+              t(
+                managers === 1
+                  ? "dashboard.managers.one"
+                  : "dashboard.managers.other",
+                { count: managers },
+              ),
           ]
             .filter(Boolean)
             .join(" · ")}
         />
         <MetricCard
-          label="Free for new work"
+          label={t("dashboard.free")}
           value={String(free)}
-          note="Not on any project"
+          note={t("dashboard.freeNote")}
         />
         <MetricCard
-          label="Active projects"
+          label={t("dashboard.active")}
           value={String(running.length)}
-          note={`${staffed} fully staffed`}
+          note={t("dashboard.staffed", { count: staffed })}
         />
         <MetricCard
-          label="Pending assignments"
+          label={t("dashboard.pending")}
           attention={pending.length > 0}
           value={String(pending.length)}
           note={
-            pending.length ? "Awaiting employee response" : "Nothing waiting"
+            pending.length
+              ? t("dashboard.pendingNote")
+              : t("dashboard.nothingWaiting")
           }
         />
       </div>

@@ -1,6 +1,8 @@
 "use server";
 
 import { ApiError } from "@/lib/api-client";
+import type { Translate } from "@/lib/i18n";
+import { getLocale, getTranslator } from "@/lib/locale";
 import type { SkillLevel } from "@/types/models";
 import { deleteSkill } from "../api/delete-skill";
 import { getProficiencies } from "../api/get-proficiencies";
@@ -35,22 +37,15 @@ function isSkillGone(error: unknown) {
   );
 }
 
-function reason(error: unknown) {
-  if (!(error instanceof ApiError)) return "The server can’t be reached.";
-  if (error.status === 401) return "Your session expired. Sign in again.";
-  if (error.status === 403) return "You don’t have permission to change these.";
+function reason(error: unknown, t: Translate) {
+  if (!(error instanceof ApiError)) return t("err.offline");
+  if (error.status === 401) return t("err.expired");
+  if (error.status === 403) return t("skills.err.noPermission");
   if (error.status === 404)
     return isSkillGone(error)
-      ? "These were removed by someone else."
-      : "The server doesn’t support this yet. Restart the backend and try again.";
-  return error.detail ?? `The server answered with error ${error.status}.`;
-}
-
-// "React", "React and AWS", "React, AWS and Firebase"
-function listNames(names: string[]) {
-  return names.length < 2
-    ? names.join("")
-    : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+      ? t("skills.err.removed")
+      : t("skills.err.unsupported");
+  return error.detail ?? t("skills.err.status", { status: error.status });
 }
 
 // Saves each change with its own call (PUT or DELETE /skillmatrix/{id}).
@@ -59,6 +54,8 @@ export async function saveSkillChangesAction(
   changes: SkillChange[],
 ): Promise<SaveSkillsResult> {
   if (changes.length === 0) return { ok: true };
+  const t = await getTranslator();
+  const locale = await getLocale();
 
   // The draft holds level names; the backend wants proficiency ids.
   const needsLevels = changes.some((c) => c.kind === "update" && c.level);
@@ -66,7 +63,7 @@ export async function saveSkillChangesAction(
   if (proficiencies === null) {
     return {
       ok: false,
-      message: "Can’t load proficiency levels. Try again shortly.",
+      message: t("skills.err.loadLevels"),
       partial: false,
     };
   }
@@ -91,7 +88,10 @@ export async function saveSkillChangesAction(
       if (change.level) {
         const id = proficiencies.find((p) => p.value === change.level)?.id;
         if (id === undefined) {
-          fail(change.name, `The server doesn’t list ${change.level}.`);
+          fail(
+            change.name,
+            t("skills.err.levelMissing", { level: change.level }),
+          );
           continue;
         }
         body.proficiency_id = id;
@@ -99,18 +99,25 @@ export async function saveSkillChangesAction(
       if (change.verified !== undefined) body.is_verified = change.verified;
       await updateSkill(change.matrixId, body);
     } catch (error) {
-      fail(change.name, reason(error));
+      fail(change.name, reason(error, t));
     }
   }
 
   if (failed.size === 0) return { ok: true };
   const count = [...failed.values()].flat().length;
   const reasons = [...failed]
-    .map(([why, names]) => `${listNames(names)}: ${why}`)
+    .map(
+      ([why, names]) =>
+        // "React, AWS and Firebase" / "React, AWS และ Firebase"
+        `${new Intl.ListFormat(locale, { type: "conjunction" }).format(names)}: ${why}`,
+    )
     .join(" ");
   return {
     ok: false,
-    message: `${count === 1 ? "1 change wasn’t" : `${count} changes weren’t`} saved. ${reasons}`,
+    message: t(
+      count === 1 ? "skills.err.notSaved.one" : "skills.err.notSaved.other",
+      { count, reasons },
+    ),
     partial: count < changes.length,
   };
 }

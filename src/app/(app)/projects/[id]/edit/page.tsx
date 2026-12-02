@@ -6,11 +6,15 @@ import { EditProject } from "@/features/projects/components/edit-project";
 import { ProjectLoadError } from "@/features/projects/components/project-load-error";
 import { getSession } from "@/lib/session";
 import { canManageProjects } from "@/utils/project-access";
+import { getTranslator } from "@/lib/locale";
 
 // Loads the project on the server before rendering, like the (app) layout.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Edit project" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslator();
+  return { title: t("editProject.title") };
+}
 
 export default async function EditProjectPage({
   params,

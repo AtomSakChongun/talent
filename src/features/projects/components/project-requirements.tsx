@@ -10,6 +10,7 @@ import { useRole } from "@/stores/role-store";
 import { canManageProjects } from "@/utils/project-access";
 import { ProjectForm, type JobPosition } from "./project-form";
 import { ProjectList } from "./project-list";
+import { useLocale } from "@/stores/locale-store";
 
 export function ProjectRequirements({
   jobPositions,
@@ -17,6 +18,7 @@ export function ProjectRequirements({
   /** From the backend; null when they couldn't be loaded. */
   jobPositions: JobPosition[] | null;
 }) {
+  const { t } = useLocale();
   const router = useRouter();
   const { role } = useRole();
   const { projects, loadFailed, createProject, selectProject } = useProjects();
@@ -30,8 +32,8 @@ export function ProjectRequirements({
   return (
     <>
       <PageHeader
-        title="Project requirements"
-        description="Define what success looks like, then let TalentMatch find the best people."
+        title={t("projects.title")}
+        description={t("projects.lede")}
         action={
           canManage &&
           !creating && (
@@ -40,7 +42,7 @@ export function ProjectRequirements({
               onClick={() => setCreating(true)}
             >
               <Icon name="plus" />
-              New project
+              {t("dashboard.newProject")}
             </button>
           )
         }
@@ -50,7 +52,7 @@ export function ProjectRequirements({
           className={!creating ? "active" : ""}
           onClick={() => setCreating(false)}
         >
-          All projects <span>{projects.length}</span>
+          {t("projects.all")} <span>{projects.length}</span>
         </button>
       </div>
       {creating ? (
@@ -75,8 +77,8 @@ export function ProjectRequirements({
             <div className="empty-icon">
               <Icon name="briefcase" />
             </div>
-            <h2>No projects yet</h2>
-            <p>Projects show up here once a team lead creates one.</p>
+            <h2>{t("projects.emptyTitle")}</h2>
+            <p>{t("projects.emptyBody")}</p>
           </div>
         )
       )}

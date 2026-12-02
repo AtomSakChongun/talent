@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import type { SkillLevel, SkillRequest } from "@/types/models";
 import { formatDate } from "@/utils/format-date";
+import { useLocale } from "@/stores/locale-store";
 
 type SavedSkill = { name: string; category: string; level: SkillLevel };
 
@@ -33,6 +34,7 @@ export function RequestLevelsPanel({
   onCancel: (id: number) => Promise<void>;
   onClose: () => void;
 }) {
+  const { t, locale } = useLocale();
   const waiting = new Set(pending.map((request) => request.skill));
   const top = levels[levels.length - 1];
   const raisable = skills.filter(
@@ -90,13 +92,13 @@ export function RequestLevelsPanel({
     >
       <div className="add-skill-title">
         <div>
-          <h3 id="level-requests-heading">Request a higher level</h3>
+          <h3 id="level-requests-heading">{t("request.title")}</h3>
         </div>
         <button
           type="button"
           className="panel-close"
           onClick={onClose}
-          aria-label="Close level requests"
+          aria-label={t("request.close")}
         >
           <Icon name="close" />
         </button>
@@ -106,7 +108,7 @@ export function RequestLevelsPanel({
         <div
           className="level-requests-table"
           role="group"
-          aria-label="Skills to raise"
+          aria-label={t("request.group")}
         >
           <label className="level-requests-head">
             <input
@@ -123,9 +125,9 @@ export function RequestLevelsPanel({
                 )
               }
             />
-            <span>Skill</span>
-            <span>Now</span>
-            <span>Raise to</span>
+            <span>{t("common.skill")}</span>
+            <span>{t("request.now")}</span>
+            <span>{t("request.raiseTo")}</span>
           </label>
           <ul>
             {raisable.map((skill) => {
@@ -143,7 +145,7 @@ export function RequestLevelsPanel({
                   />
                   <label htmlFor={id} className="level-requests-skill">
                     <strong>{skill.name}</strong>
-                    <small>{skill.category || "No category"}</small>
+                    <small>{skill.category || t("skillCard.noCategory")}</small>
                   </label>
                   <span className="level-requests-now">{skill.level}</span>
                   {/* Only two or three higher levels, so they sit in the
@@ -151,7 +153,7 @@ export function RequestLevelsPanel({
                   <div
                     className="level-choice"
                     role="radiogroup"
-                    aria-label={`Raise ${skill.name} to`}
+                    aria-label={t("request.raiseName", { name: skill.name })}
                   >
                     {higherThan(skill.level).map((level) => {
                       const chosen = targetOf(skill) === level;
@@ -182,15 +184,15 @@ export function RequestLevelsPanel({
         </div>
       ) : (
         <p className="level-requests-empty">
-          {skills.length
-            ? "Every skill is either at the top level or already waiting for an answer."
-            : "Add a skill first, then you can ask for a higher level."}
+          {skills.length ? t("request.allDone") : t("request.addFirst")}
         </p>
       )}
       {atTop > 0 && raisable.length > 0 && (
         <p className="level-requests-note">
-          {atTop} {atTop === 1 ? "skill is" : "skills are"} already at {top} and
-          not listed.
+          {t(atTop === 1 ? "request.atTop.one" : "request.atTop.other", {
+            count: atTop,
+            level: top,
+          })}
         </p>
       )}
 
@@ -198,8 +200,13 @@ export function RequestLevelsPanel({
         <div className="level-requests-footer">
           <span role="status">
             {picked.size
-              ? `${picked.size} ${picked.size === 1 ? "skill" : "skills"} selected`
-              : "Nothing selected"}
+              ? t(
+                  picked.size === 1
+                    ? "request.selected.one"
+                    : "request.selected.other",
+                  { count: picked.size },
+                )
+              : t("request.nothing")}
           </span>
           <button
             type="button"
@@ -210,10 +217,10 @@ export function RequestLevelsPanel({
           >
             <Icon name="arrow" size={14} />
             {sending
-              ? "Sending…"
+              ? t("common.sending")
               : picked.size > 1
-                ? `Send ${picked.size} requests`
-                : "Send request"}
+                ? t("request.sendMany", { count: picked.size })
+                : t("request.send")}
           </button>
         </div>
       )}
@@ -225,7 +232,7 @@ export function RequestLevelsPanel({
 
       {pending.length > 0 && (
         <div className="level-requests-waiting">
-          <h4>Waiting for {reviewerLabel}</h4>
+          <h4>{t("request.waitingFor", { reviewer: reviewerLabel })}</h4>
           <ul>
             {pending.map((request) => (
               <li key={request.id}>
@@ -234,7 +241,12 @@ export function RequestLevelsPanel({
                   <strong>{request.skill}</strong> {request.from}
                   <span className="level-picker-arrow">→</span>
                   <b>{request.to}</b>
-                  <small> · sent {formatDate(request.requestedAt)}</small>
+                  <small>
+                    {" · "}
+                    {t("request.sent", {
+                      date: formatDate(request.requestedAt, locale),
+                    })}
+                  </small>
                 </span>
                 <button
                   type="button"
@@ -243,7 +255,7 @@ export function RequestLevelsPanel({
                   aria-busy={cancelling === request.id}
                   onClick={() => cancel(request.id)}
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
               </li>
             ))}

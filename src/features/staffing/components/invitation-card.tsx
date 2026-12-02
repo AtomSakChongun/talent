@@ -10,6 +10,7 @@ import { paths } from "@/config/paths";
 import { formatDate } from "@/utils/format-date";
 import type { AssignmentAnswer, Project } from "@/types/models";
 import type { Invitation } from "../types";
+import { useLocale } from "@/stores/locale-store";
 
 export function InvitationCard({
   invite,
@@ -21,6 +22,7 @@ export function InvitationCard({
   /** Resolves true once the answer is saved. */
   onRespond: (answer: AssignmentAnswer, reason?: string) => Promise<boolean>;
 }) {
+  const { t, locale } = useLocale();
   const { project, assignment } = invite;
   const decision =
     assignment.status === "Pending"
@@ -71,10 +73,10 @@ export function InvitationCard({
               {decision ? (
                 <span className={`decision-status ${decision}`}>
                   <Icon name={accepted ? "check" : "close"} size={12} />
-                  {accepted ? "Accepted" : "Declined"}
+                  {accepted ? t("invite.accepted") : t("sent.Declined")}
                 </span>
               ) : (
-                <span className="status matching">New invitation</span>
+                <span className="status matching">{t("invite.new")}</span>
               )}
             </div>
             <p>
@@ -85,7 +87,9 @@ export function InvitationCard({
         <div className="invitation-message">
           <Avatar employee={assignment.requestedBy} small />
           <p>
-            <strong>Invited by {assignment.requestedBy.name}</strong>
+            <strong>
+              {t("invite.by", { name: assignment.requestedBy.name })}
+            </strong>
             <span>{assignment.message}</span>
           </p>
         </div>
@@ -93,13 +97,20 @@ export function InvitationCard({
           <div>
             <span>
               <Icon name="users" size={15} />
-              Team
+              {t("invite.team")}
             </span>
-            <strong>{project.teamSize} people</strong>
+            <strong>
+              {t(
+                project.teamSize === 1
+                  ? "common.people.one"
+                  : "common.people.other",
+                { count: project.teamSize },
+              )}
+            </strong>
           </div>
         </div>
         <div className="invitation-skills">
-          <span>Skills requested</span>
+          <span>{t("invite.skills")}</span>
           <div className="tags">
             {project.skills.map((skill) => (
               <Tag key={skill}>{skill}</Tag>
@@ -109,18 +120,15 @@ export function InvitationCard({
       </div>
       <aside className="invitation-decision" ref={responseRef}>
         <span className="requested-date">
-          Requested {formatDate(assignment.requestedAt)}
+          {t("invite.requested", {
+            date: formatDate(assignment.requestedAt, locale),
+          })}
         </span>
         <div className="workload-impact">
-          <span>You’re currently on</span>
-          <ProjectChips
-            projects={otherProjects}
-            empty="No other projects right now"
-          />
+          <span>{t("invite.currentlyOn")}</span>
+          <ProjectChips projects={otherProjects} empty={t("invite.noOther")} />
           <small>
-            {otherProjects.length
-              ? "Joining adds this project alongside your current work."
-              : "You’re free to take this on."}
+            {otherProjects.length ? t("invite.alongside") : t("invite.free")}
           </small>
         </div>
         {decision ? (
@@ -132,16 +140,16 @@ export function InvitationCard({
             <Icon name={accepted ? "check" : "close"} />
             <div>
               <strong>
-                {accepted
-                  ? "You’re joining this project"
-                  : "Invitation declined"}
+                {accepted ? t("invite.joining") : t("invite.declined")}
               </strong>
               <span>
                 {accepted
-                  ? "The team lead has been notified."
+                  ? t("invite.notified")
                   : assignment.declineReason
-                    ? `Your reason: “${assignment.declineReason}”`
-                    : "The team lead will find another candidate."}
+                    ? t("invite.yourReason", {
+                        reason: assignment.declineReason,
+                      })
+                    : t("invite.another")}
               </span>
             </div>
             {canChange && (
@@ -152,7 +160,7 @@ export function InvitationCard({
                   respond("Pending");
                 }}
               >
-                Change response
+                {t("invite.change")}
               </button>
             )}
           </div>
@@ -165,7 +173,7 @@ export function InvitationCard({
             }}
           >
             <label htmlFor={reasonId}>
-              Reason for declining <span>(optional)</span>
+              {t("invite.reason")} <span>{t("form.optional")}</span>
             </label>
             <textarea
               id={reasonId}
@@ -174,7 +182,7 @@ export function InvitationCard({
               maxLength={200}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              placeholder="e.g. Fully booked until the current release ships"
+              placeholder={t("invite.reasonPh")}
             />
             <button
               className="button secondary full"
@@ -182,7 +190,7 @@ export function InvitationCard({
               disabled={saving}
               aria-busy={saving}
             >
-              {saving ? "Declining…" : "Decline invitation"}
+              {saving ? t("invite.declining") : t("invite.decline")}
             </button>
             <button
               className="button text-only full"
@@ -190,7 +198,7 @@ export function InvitationCard({
               disabled={saving}
               onClick={() => setDeclining(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </button>
           </form>
         ) : (
@@ -203,7 +211,7 @@ export function InvitationCard({
               data-autofocus
             >
               <Icon name="check" />
-              {saving ? "Saving…" : "Accept assignment"}
+              {saving ? t("common.saving") : t("invite.accept")}
             </button>
             <button
               className="button secondary full"
@@ -213,7 +221,7 @@ export function InvitationCard({
                 setDeclining(true);
               }}
             >
-              Decline
+              {t("common.decline")}
             </button>
           </div>
         )}

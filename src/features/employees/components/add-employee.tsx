@@ -14,6 +14,7 @@ import type {
   TeamLeadOption,
 } from "../types";
 import { EmployeeForm } from "./employee-form";
+import { useLocale } from "@/stores/locale-store";
 
 export function AddEmployee({
   teamLeads,
@@ -32,6 +33,7 @@ export function AddEmployee({
   jobPositions: JobPositionOption[] | null;
   employmentTypes: JobPositionOption[] | null;
 }) {
+  const { t } = useLocale();
   const router = useRouter();
   const { createEmployee, setNotice } = useEmployees();
   // Next keeps this page mounted after navigating away, so start a fresh
@@ -40,10 +42,10 @@ export function AddEmployee({
 
   return (
     <>
-      <BackLink href={paths.talent} label="Back to talent profiles" />
+      <BackLink href={paths.talent} label={t("common.backToTalent")} />
       <PageHeader
-        title="Add employee"
-        description="Create their profile, then add skills so Smart Matching can rank them for projects."
+        title={t("addEmployee.title")}
+        description={t("addEmployee.lede")}
       />
       <EmployeeForm
         key={formKey}
@@ -55,8 +57,8 @@ export function AddEmployee({
         employmentTypes={employmentTypes}
         numbered
         withPassword
-        submitLabel="Create profile"
-        note="Next you’ll add their skills."
+        submitLabel={t("addEmployee.submit")}
+        note={t("addEmployee.note")}
         cancelHref={paths.talent}
         onSubmit={async (input, password) => {
           const result = await createUserAction(input, password);
@@ -66,7 +68,7 @@ export function AddEmployee({
           setFormKey((key) => key + 1);
           setNotice({
             employeeId: employee.id,
-            text: `${employee.name} was added. Add skills so Smart Matching can rank them.`,
+            text: t("addEmployee.added", { name: employee.name }),
           });
           router.push(paths.employeeSkills(employee.id));
         }}

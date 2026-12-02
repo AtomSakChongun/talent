@@ -19,8 +19,10 @@ import { useShortlist } from "../stores/shortlist-store";
 import { getMatch } from "../utils/get-match";
 import { MatchCard } from "./match-card";
 import { ScoreLegend } from "./score-breakdown";
+import { useLocale } from "@/stores/locale-store";
 
 export function SmartMatching() {
+  const { t } = useLocale();
   const employees = useSkilledEmployees(useEmployees().employees);
   const { projects, selectedProject, selectProject } = useProjects();
   const { assignments, activeProjectsOf } = useAssignments();
@@ -50,12 +52,12 @@ export function SmartMatching() {
     return (
       <>
         <PageHeader
-          title="Smart matching"
-          description="Compare candidates with clear, evidence-based match reasons."
+          title={t("matching.title")}
+          description={t("matching.lede")}
         />
         <div className="card empty-state">
-          <h2>No open projects</h2>
-          <p>Create a project to see who fits it best.</p>
+          <h2>{t("matching.noOpen")}</h2>
+          <p>{t("matching.noOpenBody")}</p>
         </div>
       </>
     );
@@ -68,19 +70,20 @@ export function SmartMatching() {
       project.id,
       employeeId,
     )?.status;
-    if (status === "Pending") return "Awaiting response";
-    return status === "Accepted" ? "Joined" : undefined;
+    if (status === "Pending") return t("sent.Pending");
+    return status === "Accepted" ? t("sent.Accepted") : undefined;
   };
 
   return (
     <>
       <PageHeader
-        title="Smart matching"
-        description="Compare candidates with clear, evidence-based match reasons."
+        title={t("matching.title")}
+        description={t("matching.lede")}
         action={
           shortlist.length > 0 && (
             <Link className="button primary" href={paths.project(project.id)}>
-              Review shortlist ({shortlist.length}) <Icon name="arrow" />
+              {t("matching.review", { count: shortlist.length })}{" "}
+              <Icon name="arrow" />
             </Link>
           )
         }
@@ -90,7 +93,7 @@ export function SmartMatching() {
           <Icon name="briefcase" />
         </div>
         <div>
-          <span id="matching-project-label">Matching candidates for</span>
+          <span id="matching-project-label">{t("matching.for")}</span>
           <Select
             className="select-bare"
             labelledBy="matching-project-label"
@@ -109,18 +112,24 @@ export function SmartMatching() {
             ))}
           </div>
           <span>
-            {project.role} · {project.teamSize} people
+            {project.role} ·{" "}
+            {t(
+              project.teamSize === 1
+                ? "common.people.one"
+                : "common.people.other",
+              { count: project.teamSize },
+            )}
           </span>
         </div>
       </div>
       <div className="matching-toolbar">
         <div>
-          <strong>{matches.length} candidates ranked</strong>
+          <strong>{t("matching.ranked", { count: matches.length })}</strong>
           <ScoreLegend />
         </div>
         <SoonButton>
           <Icon name="filter" />
-          Adjust weighting
+          {t("matching.weighting")}
         </SoonButton>
       </div>
       <div className="match-list">
@@ -139,7 +148,7 @@ export function SmartMatching() {
       <div className="card pagination-card boxed">
         <Pagination
           {...pager}
-          noun="candidates"
+          noun={t("matching.candidatesNoun")}
           onPageChange={pager.setPage}
           onPageSizeChange={pager.setPageSize}
         />

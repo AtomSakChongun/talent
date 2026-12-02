@@ -1,3 +1,5 @@
+"use client";
+
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { ProjectChips } from "@/components/ui/project-chips";
@@ -5,14 +7,7 @@ import { Tag } from "@/components/ui/tag";
 import type { Project } from "@/types/models";
 import type { CandidateState, Match } from "../types";
 import { jobTitleOf } from "@/utils/job-title";
-
-const SENT_LABELS: Partial<Record<CandidateState, string>> = {
-  Pending: "Awaiting response",
-  Accepted: "Joined",
-  Declined: "Declined",
-  Completed: "Completed",
-  Cancelled: "Withdrawn",
-};
+import { useLocale } from "@/stores/locale-store";
 
 const SENT_ICONS: Partial<Record<CandidateState, "clock" | "check" | "close">> =
   {
@@ -41,9 +36,13 @@ export function AssignmentCard({
   onInviteAgain: () => void;
   onToggleConfirm: () => void;
 }) {
+  const { t } = useLocale();
   const { employee } = match;
   const confirmed = state === "Confirmed";
-  const sentLabel = SENT_LABELS[state];
+  const sentLabel =
+    state === "Shortlisted" || state === "Confirmed"
+      ? undefined
+      : t(`sent.${state}`);
 
   return (
     <div
@@ -58,17 +57,18 @@ export function AssignmentCard({
             <Tag key={skill}>{skill}</Tag>
           ))}
         </div>
-        {declineReason && (
-          <p className="decline-reason">“{declineReason}”</p>
-        )}
+        {declineReason && <p className="decline-reason">“{declineReason}”</p>}
       </div>
       <div className="workload-box">
-        <span>Current projects</span>
-        <ProjectChips projects={currentProjects} empty="Free for new work" />
+        <span>{t("common.currentProjects")}</span>
+        <ProjectChips
+          projects={currentProjects}
+          empty={t("common.freeForWork")}
+        />
       </div>
       <div className="assignment-score">
         <strong>{match.score}%</strong>
-        <span>match</span>
+        <span>{t("card.match")}</span>
       </div>
       <div className="assignment-actions">
         {sentLabel ? (
@@ -80,10 +80,10 @@ export function AssignmentCard({
             {state === "Declined" && (
               <button
                 className="button secondary"
-                aria-label={`Invite ${employee.name} again`}
+                aria-label={t("card.inviteAgainName", { name: employee.name })}
                 onClick={onInviteAgain}
               >
-                Invite again
+                {t("card.inviteAgain")}
               </button>
             )}
           </>
@@ -91,7 +91,7 @@ export function AssignmentCard({
           <>
             <button
               className="icon-button danger"
-              aria-label={`Remove ${employee.name} from shortlist`}
+              aria-label={t("card.removeShortlist", { name: employee.name })}
               onClick={onRemove}
             >
               <Icon name="close" />
@@ -101,17 +101,15 @@ export function AssignmentCard({
               onClick={onToggleConfirm}
               disabled={!canConfirm}
               aria-pressed={confirmed}
-              title={
-                canConfirm ? undefined : "All seats on this project are filled"
-              }
+              title={canConfirm ? undefined : t("card.allFilled")}
             >
               {confirmed ? (
                 <>
                   <Icon name="check" />
-                  Confirmed
+                  {t("card.confirmed")}
                 </>
               ) : (
-                "Confirm"
+                t("card.confirm")
               )}
             </button>
           </>

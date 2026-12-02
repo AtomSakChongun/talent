@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
@@ -5,6 +7,7 @@ import { Tag } from "@/components/ui/tag";
 import { paths } from "@/config/paths";
 import type { Employee, Project } from "@/types/models";
 import { formatDate } from "@/utils/format-date";
+import { useLocale } from "@/stores/locale-store";
 
 // A project the employee is on right now, with who they work alongside.
 export function CurrentProjectCard({
@@ -16,10 +19,11 @@ export function CurrentProjectCard({
   joinedAt: string;
   teammates: Employee[];
 }) {
+  const { t, locale } = useLocale();
   // Employees don't receive teammates' assignments, so count from the project.
   const open = Math.max(0, project.teamSize - project.acceptedCount);
   const others = Math.max(0, project.acceptedCount - 1);
-  const firstNames = teammates.map((person) => person.name.split(" ")[0]);
+  const firstNames = teammates.map((person) => person.firstName);
 
   return (
     <Link
@@ -37,7 +41,11 @@ export function CurrentProjectCard({
           </p>
         </div>
         <span className={`status ${open ? "matching" : "staffed"}`}>
-          {open ? `${open} seat${open === 1 ? "" : "s"} open` : "Team complete"}
+          {open
+            ? t(open === 1 ? "current.seats.one" : "current.seats.other", {
+                count: open,
+              })
+            : t("current.complete")}
         </span>
       </div>
       <div className="tags">
@@ -56,15 +64,24 @@ export function CurrentProjectCard({
           )}
           <span>
             {teammates.length
-              ? `With ${new Intl.ListFormat("en", { type: "conjunction" }).format(firstNames)}`
+              ? t("current.with", {
+                  names: new Intl.ListFormat(locale, {
+                    type: "conjunction",
+                  }).format(firstNames),
+                })
               : others
-                ? `With ${others} ${others === 1 ? "other person" : "other people"}`
-                : "Just you so far"}
+                ? t(
+                    others === 1
+                      ? "current.withOthers.one"
+                      : "current.withOthers.other",
+                    { count: others },
+                  )
+                : t("current.justYou")}
           </span>
         </div>
         <span className="current-project-date">
           <Icon name="calendar" size={14} />
-          Joined {formatDate(joinedAt)}
+          {t("current.joined", { date: formatDate(joinedAt, locale) })}
         </span>
         <Icon name="chevron" size={16} />
       </div>

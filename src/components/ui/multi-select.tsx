@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { Icon } from "./icon";
+import { useLocale } from "@/stores/locale-store";
 
 export type MultiSelectOption = {
   value: string;
@@ -32,6 +33,7 @@ export function MultiSelect({
   describedBy?: string;
 }) {
   const listId = `${useId()}-list`;
+  const { t } = useLocale();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [open, setOpenState] = useState(false);
@@ -156,7 +158,7 @@ export function MultiSelect({
           aria-describedby={describedBy}
           autoComplete="off"
           value={query}
-          placeholder={value.length ? "Add another skill" : placeholder}
+          placeholder={value.length ? t("common.addAnotherSkill") : placeholder}
           onChange={(event) => {
             setQuery(event.target.value);
             setActive(0);
@@ -187,7 +189,8 @@ export function MultiSelect({
               <span>
                 {item.custom ? (
                   <>
-                    <Icon name="plus" size={14} /> Add “{item.value}”
+                    <Icon name="plus" size={14} />{" "}
+                    {t("common.addItem", { item: item.value })}
                   </>
                 ) : (
                   item.value

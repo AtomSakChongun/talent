@@ -10,6 +10,7 @@ import { getTeamLeaders } from "@/features/employees/api/get-team-leaders";
 import { EditEmployee } from "@/features/employees/components/edit-employee";
 import { profileAccess } from "@/features/employees/utils/profile-access";
 import { getSession } from "@/lib/session";
+import { getTranslator } from "@/lib/locale";
 
 // Loads the signed-in person's data on the server before rendering (see
 // the (app) layout), so navigating here waits for it. Opt out of
@@ -21,7 +22,12 @@ export async function generateMetadata({
 }: PageProps<"/talent/[id]/edit">): Promise<Metadata> {
   const { id } = await params;
   const employee = await getEmployee(Number(id));
-  return { title: employee ? `Edit ${employee.name}` : "Edit profile" };
+  const t = await getTranslator();
+  return {
+    title: employee
+      ? t("editEmployee.title", { name: employee.name })
+      : t("editEmployee.editProfile"),
+  };
 }
 
 export default async function EditEmployeePage({

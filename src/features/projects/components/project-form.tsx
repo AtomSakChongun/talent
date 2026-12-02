@@ -23,6 +23,7 @@ import {
   skillInputId,
   type SkillRow,
 } from "./required-skills-table";
+import { useLocale } from "@/stores/locale-store";
 
 export type JobPosition = { id: number; name: string };
 
@@ -50,6 +51,7 @@ export function ProjectForm({
 }) {
   // Next keeps visited pages in the document, so the create and edit forms can
   // both be there: ids are unique to each form.
+  const { t } = useLocale();
   const formId = useId();
   const fieldId = (field: ProjectField) => `${formId}-${field}`;
   const [skillRows, setSkillRows] = useState<SkillRow[]>(
@@ -119,9 +121,7 @@ export function ProjectForm({
 
   function showErrors(found: ProjectErrors) {
     setErrors(found);
-    const first = FIELD_ORDER.find(
-      (field) => found[field],
-    );
+    const first = FIELD_ORDER.find((field) => found[field]);
     if (!first) return;
     if (first === "skills") {
       const repeated = skillRows.find(
@@ -151,7 +151,7 @@ export function ProjectForm({
       teamSize: Number(form.teamSize),
       priority: form.priority,
     };
-    const found = validateProject(input);
+    const found = validateProject(input, t);
     if (Object.keys(found).length || input.jobPositionId === null) {
       showErrors(found);
       return;
@@ -165,7 +165,7 @@ export function ProjectForm({
       result = {
         ok: false,
         status: null,
-        message: "Can’t reach the server. Try again shortly.",
+        message: t("err.offline"),
       };
     }
     setSaving(false);
@@ -198,13 +198,13 @@ export function ProjectForm({
           <div className="form-step">
             <span>1</span>
             <div>
-              <h2>Project details</h2>
-              <p>Give your team context about the work.</p>
+              <h2>{t("pform.details")}</h2>
+              <p>{t("pform.detailsLede")}</p>
             </div>
           </div>
           <div className="field-grid">
             <label className="field wide">
-              <span>Project name</span>
+              <span>{t("pform.name")}</span>
               <input
                 maxLength={MAX_NAME_LENGTH}
                 id={fieldId("name")}
@@ -212,50 +212,52 @@ export function ProjectForm({
                 onChange={(event) => set("name", event.target.value)}
                 aria-invalid={Boolean(errors.name)}
                 aria-describedby={errorId("name")}
-                placeholder="e.g. Acme Customer Portal"
+                placeholder={t("pform.namePh")}
               />
               {errorText("name")}
             </label>
             <label className="field">
-              <span>Client or department</span>
+              <span>{t("pform.client")}</span>
               <input
                 id={fieldId("client")}
                 value={form.client}
                 onChange={(event) => set("client", event.target.value)}
                 aria-invalid={Boolean(errors.client)}
                 aria-describedby={errorId("client")}
-                placeholder="Internal"
+                placeholder={t("pform.clientPh")}
               />
               {errorText("client")}
             </label>
             <div className="field">
-              <label htmlFor={fieldId("jobPositionId")}>Primary role</label>
+              <label htmlFor={fieldId("jobPositionId")}>
+                {t("pform.role")}
+              </label>
               <Combobox
                 id={fieldId("jobPositionId")}
                 value={form.jobPositionId}
                 onChange={(id) => set("jobPositionId", id)}
                 options={positions}
-                placeholder="Search job positions"
-                emptyText="No matching position"
+                placeholder={t("pform.rolePh")}
+                emptyText={t("form.positionEmpty")}
                 invalid={Boolean(errors.jobPositionId)}
                 describedBy={errorId("jobPositionId")}
               />
               {errorText("jobPositionId")}
               {jobPositions === null && (
                 <p className="field-error" role="alert">
-                  Couldn’t load job positions. Reload the page to try again.
+                  {t("pform.rolesFailed")}
                 </p>
               )}
             </div>
             <label className="field wide">
-              <span>Project summary</span>
+              <span>{t("pform.summary")}</span>
               <textarea
                 id={fieldId("description")}
                 value={form.description}
                 onChange={(event) => set("description", event.target.value)}
                 aria-invalid={Boolean(errors.description)}
                 aria-describedby={errorId("description")}
-                placeholder="What will the team build, and what outcomes matter?"
+                placeholder={t("pform.summaryPh")}
                 rows={3}
               />
               {errorText("description")}
@@ -267,12 +269,12 @@ export function ProjectForm({
           <div className="form-step">
             <span>2</span>
             <div>
-              <h2>Skills & team</h2>
-              <p>Add the must-have expertise for this project.</p>
+              <h2>{t("pform.skillsTeam")}</h2>
+              <p>{t("pform.skillsLede")}</p>
             </div>
           </div>
           <div className="field">
-            <span id={`${formId}-skills-label`}>Required skills</span>
+            <span id={`${formId}-skills-label`}>{t("pform.required")}</span>
             <RequiredSkillsTable
               formId={formId}
               labelledBy={`${formId}-skills-label`}
@@ -287,14 +289,14 @@ export function ProjectForm({
           </div>
           <div className="field-grid compact">
             <div className="field">
-              <label htmlFor={fieldId("teamSize")}>Team size</label>
+              <label htmlFor={fieldId("teamSize")}>{t("pform.teamSize")}</label>
               <div
                 className={`number-input ${errors.teamSize ? "invalid" : ""}`}
               >
                 <button
                   type="button"
                   onClick={() => changeTeamSize(-1)}
-                  aria-label="Decrease team size"
+                  aria-label={t("pform.decrease")}
                 >
                   −
                 </button>
@@ -311,7 +313,7 @@ export function ProjectForm({
                 <button
                   type="button"
                   onClick={() => changeTeamSize(1)}
-                  aria-label="Increase team size"
+                  aria-label={t("pform.increase")}
                 >
                   +
                 </button>
@@ -319,7 +321,7 @@ export function ProjectForm({
               {errorText("teamSize")}
             </div>
             <div className="field" id={fieldId("priority")}>
-              <span id={`${formId}-priority-label`}>Priority</span>
+              <span id={`${formId}-priority-label`}>{t("pform.priority")}</span>
               <Select
                 labelledBy={`${formId}-priority-label`}
                 value={form.priority}
@@ -327,9 +329,12 @@ export function ProjectForm({
                 invalid={Boolean(errors.priority)}
                 describedBy={errorId("priority")}
                 options={[
-                  { value: "High", label: "High priority" },
-                  { value: "Medium", label: "Medium priority" },
-                  { value: "Low", label: "Low priority" },
+                  ...(["High", "Medium", "Low"] as const).map((value) => ({
+                    value,
+                    label: t("priority.label", {
+                      priority: t(`priority.${value}`),
+                    }),
+                  })),
                 ]}
               />
               {errorText("priority")}
@@ -340,17 +345,14 @@ export function ProjectForm({
 
       <aside className="form-side">
         <div className="card summary-card">
-          <h2>{project ? "Save your changes" : "Ready to find your team?"}</h2>
-          <p>
-            We’ll score every employee against your requirements and explain why
-            they’re a strong match.
-          </p>
+          <h2>{project ? t("pform.saveYours") : t("pform.ready")}</h2>
+          <p>{t("pform.readyBody")}</p>
           <div className="summary-list">
             {[
-              "Skill compatibility",
-              "Relevant experience",
-              "Current projects",
-              "Primary role",
+              t("pform.factor.skill"),
+              t("pform.factor.experience"),
+              t("pform.factor.current"),
+              t("pform.factor.role"),
             ].map((item) => (
               <span key={item}>
                 <Icon name="check" />
@@ -370,18 +372,16 @@ export function ProjectForm({
             aria-busy={saving}
           >
             {saving ? (
-              "Saving…"
+              t("common.saving")
             ) : project ? (
-              "Save changes"
+              t("common.saveChanges")
             ) : (
               <>
-                Save & find matches <Icon name="arrow" />
+                {t("pform.saveFind")} <Icon name="arrow" />
               </>
             )}
           </button>
-          <small>
-            No end date needed: the project runs until a team lead ends it.
-          </small>
+          <small>{t("pform.noEnd")}</small>
         </div>
       </aside>
     </form>

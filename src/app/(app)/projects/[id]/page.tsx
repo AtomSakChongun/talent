@@ -6,6 +6,7 @@ import { ProjectBrief } from "@/features/projects/components/project-brief";
 import { ProjectLoadError } from "@/features/projects/components/project-load-error";
 import { ProjectStaffing } from "@/features/staffing/components/project-staffing";
 import { getSession } from "@/lib/session";
+import { getTranslator } from "@/lib/locale";
 
 // Loads the signed-in person's data on the server before rendering (see
 // the (app) layout), so navigating here waits for it. Opt out of
@@ -17,8 +18,9 @@ export async function generateMetadata({
 }: PageProps<"/projects/[id]">): Promise<Metadata> {
   const { id } = await params;
   await getSession();
+  const t = await getTranslator();
   const project = await getProject(Number(id));
-  return { title: project?.name ?? "Project" };
+  return { title: project?.name ?? t("meta.project") };
 }
 
 export default async function ProjectPage({
@@ -29,11 +31,14 @@ export default async function ProjectPage({
   // call needs cookies.
   await getSession();
   const projectId = Number(id);
-  const project = await getProject(projectId);
+  const [project, t] = await Promise.all([
+    getProject(projectId),
+    getTranslator(),
+  ]);
 
   return (
     <>
-      <BackLink href={paths.projects} label="Back to projects" />
+      <BackLink href={paths.projects} label={t("brief.back")} />
       {project === null ? (
         <ProjectLoadError />
       ) : (

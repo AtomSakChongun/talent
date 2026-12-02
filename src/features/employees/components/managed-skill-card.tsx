@@ -1,7 +1,10 @@
+"use client";
+
 import { Icon } from "@/components/ui/icon";
 import type { SkillLevel, SkillRequest } from "@/types/models";
 import type { ManagedSkill } from "../types";
 import { LevelPicker } from "./level-picker";
+import { useLocale } from "@/stores/locale-store";
 
 // One skill on Manage skills, as a compact row: name and category, a
 // proficiency meter you click to set the level, verification, and remove.
@@ -35,6 +38,7 @@ export function ManagedSkillCard({
 }) {
   // A level the backend no longer lists stays on the meter for skills that
   // already have it, so opening the page never changes anyone's level.
+  const { t } = useLocale();
   const choices = levels.includes(skill.level)
     ? levels
     : [...levels, skill.level];
@@ -44,28 +48,28 @@ export function ManagedSkillCard({
       <div className="managed-skill-info">
         <h3>{skill.name}</h3>
         <p>
-          {skill.category || "No category"}
+          {skill.category || t("skillCard.noCategory")}
           {request && (
             <span className="skill-pending-tag">
               <Icon name="clock" size={11} />
-              {request.to} requested
+              {t("skillCard.requested", { level: request.to })}
             </span>
           )}
         </p>
       </div>
       <LevelPicker
-        label={`${skill.name} proficiency`}
+        label={t("skillCard.proficiency", { name: skill.name })}
         levels={choices}
         value={request ? request.from : skill.level}
         onChange={(level) => onUpdate({ level })}
         pending={request ? { from: request.from, to: request.to } : undefined}
         // Employees lower a level here; a raise is a request.
         max={needsApproval ? savedLevel : undefined}
-        maxReason={`Use “Request a higher level” to ask ${reviewerLabel}`}
+        maxReason={t("skillCard.useRequest", { reviewer: reviewerLabel })}
         // One request per skill: while it waits, the level is locked for
         // the person who asked.
         disabled={Boolean(request) && needsApproval}
-        disabledReason={`Waiting for ${reviewerLabel} to answer your request`}
+        disabledReason={t("skillCard.waiting", { reviewer: reviewerLabel })}
       />
       <div className="managed-skill-status">
         {canVerify ? (
@@ -76,25 +80,25 @@ export function ManagedSkillCard({
             role="switch"
             className="verify-switch"
             aria-checked={skill.verified}
-            aria-label={`${skill.name} verified`}
+            aria-label={t("skillCard.verifiedName", { name: skill.name })}
             onClick={() => onUpdate({ verified: !skill.verified })}
           >
             <span className="verify-switch-track" aria-hidden="true" />
-            Verified
+            {t("common.verified")}
           </button>
         ) : skill.verified ? (
           <span className="verified-label">
             <Icon name="check" size={11} />
-            Verified
+            {t("common.verified")}
           </span>
         ) : (
-          <span className="unverified-label">Not verified</span>
+          <span className="unverified-label">{t("common.notVerified")}</span>
         )}
       </div>
       <button
         type="button"
         className="managed-skill-remove"
-        aria-label={`Remove ${skill.name}`}
+        aria-label={t("common.removeName", { name: skill.name })}
         onClick={onRemove}
       >
         <Icon name="close" size={15} />

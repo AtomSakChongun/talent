@@ -3,8 +3,12 @@ import { redirect } from "next/navigation";
 import { homeFor } from "@/config/paths";
 import { LoginForm } from "@/features/auth/components/login-form";
 import { getSession } from "@/lib/session";
+import { getTranslator } from "@/lib/locale";
 
-export const metadata: Metadata = { title: "Sign in" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslator();
+  return { title: t("login.title") };
+}
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const user = await getSession();

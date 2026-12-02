@@ -1,3 +1,3 @@
-export function formatNames(names: string[]) {
-  return new Intl.ListFormat("en", { type: "conjunction" }).format(names);
+export function formatNames(names: string[], locale: "en" | "th" = "en") {
+  return new Intl.ListFormat(locale, { type: "conjunction" }).format(names);
 }

@@ -14,10 +14,12 @@ import type { Employee } from "@/types/models";
 import { isStaffable } from "@/utils/staffable";
 import { jobTitleOf } from "@/utils/job-title";
 import { SkillRequestsPanel } from "./skill-requests-panel";
+import { useLocale } from "@/stores/locale-store";
 
 // Who is working on what right now. A lead sees their own team (themselves
 // included); a manager sees everyone.
 export function TeamAssignments({ lead }: { lead: Employee }) {
+  const { t } = useLocale();
   const { employees } = useEmployees();
   const { role } = useRole();
   const { assignments, activeProjectsOf } = useAssignments();
@@ -48,36 +50,29 @@ export function TeamAssignments({ lead }: { lead: Employee }) {
   return (
     <>
       <PageHeader
-        title={isLead ? "Team assignments" : "Assignments"}
-        description={
-          isLead
-            ? "What everyone on your team, including you, is working on right now."
-            : "What everyone in the organization is working on right now."
-        }
+        title={isLead ? t("teamPage.leadTitle") : t("teamPage.title")}
+        description={isLead ? t("teamPage.leadLede") : t("teamPage.lede")}
       />
       <div className="team-summary card">
         <div>
           <strong>{people.length}</strong>
-          <span>{isLead ? "people on your team" : "people"}</span>
+          <span>{isLead ? t("teamPage.onTeam") : t("teamPage.people")}</span>
         </div>
         <div>
           <strong>{onProjects}</strong>
-          <span>on a project</span>
+          <span>{t("teamPage.onProject")}</span>
         </div>
         <div>
           <strong>{people.length - onProjects}</strong>
-          <span>free for new work</span>
+          <span>{t("teamPage.free")}</span>
         </div>
       </div>
       <SkillRequestsPanel leadId={lead.id} />
-      <section
-        className="card team-board"
-        aria-label="Current projects by person"
-      >
+      <section className="card team-board" aria-label={t("teamPage.board")}>
         <div className="team-board-head" aria-hidden="true">
-          <span>Person</span>
-          <span>Current projects</span>
-          <span>Invitations</span>
+          <span>{t("teamPage.person")}</span>
+          <span>{t("common.currentProjects")}</span>
+          <span>{t("teamPage.invitations")}</span>
         </div>
         <ul>
           {pager.pageItems.map(({ employee, projects, pending }) => (
@@ -88,22 +83,27 @@ export function TeamAssignments({ lead }: { lead: Employee }) {
                   <strong>
                     {employee.name}
                     {isLead && employee.id === lead.id && (
-                      <em className="you-tag">You</em>
+                      <em className="you-tag">{t("teamPage.you")}</em>
                     )}
                   </strong>
                   <small>{jobTitleOf(employee.role)}</small>
                 </span>
               </Link>
-              <ProjectChips projects={projects} empty="Free for new work" />
+              <ProjectChips
+                projects={projects}
+                empty={t("common.freeForWork")}
+              />
               <span className={pending ? "pending-badge" : "team-none"}>
-                {pending ? `${pending} awaiting reply` : "—"}
+                {pending
+                  ? t("dashboard.awaitingReply", { count: pending })
+                  : "—"}
               </span>
             </li>
           ))}
         </ul>
         <Pagination
           {...pager}
-          noun="people"
+          noun={t("teamPage.peopleNoun")}
           onPageChange={pager.setPage}
           onPageSizeChange={pager.setPageSize}
         />

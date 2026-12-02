@@ -8,6 +8,7 @@ import { paths } from "@/config/paths";
 import { usePagination } from "@/hooks/use-pagination";
 import type { Project } from "@/types/models";
 import { formatDate } from "@/utils/format-date";
+import { useLocale } from "@/stores/locale-store";
 
 export function ProjectList({
   projects,
@@ -16,6 +17,7 @@ export function ProjectList({
   projects: Project[];
   onSelect: (id: number) => void;
 }) {
+  const { t, locale } = useLocale();
   const pager = usePagination(projects);
 
   return (
@@ -34,7 +36,7 @@ export function ProjectList({
             <div>
               <h2>{project.name}</h2>
               <span className={`status ${project.status.toLowerCase()}`}>
-                {project.status}
+                {t(`status.${project.status}`)}
               </span>
             </div>
             <p>
@@ -49,12 +51,19 @@ export function ProjectList({
           <div className="project-meta">
             <span>
               <Icon name="users" />
-              {project.teamSize} people
+              {t(
+                project.teamSize === 1
+                  ? "common.people.one"
+                  : "common.people.other",
+                { count: project.teamSize },
+              )}
             </span>
             {project.endedAt && (
               <span>
                 <Icon name="calendar" />
-                Ended {formatDate(project.endedAt)}
+                {t("common.ended", {
+                  date: formatDate(project.endedAt, locale),
+                })}
               </span>
             )}
           </div>
@@ -64,7 +73,7 @@ export function ProjectList({
       <div className="card pagination-card">
         <Pagination
           {...pager}
-          noun="projects"
+          noun={t("common.projectsNoun")}
           onPageChange={pager.setPage}
           onPageSizeChange={pager.setPageSize}
         />

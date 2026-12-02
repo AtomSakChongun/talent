@@ -1,7 +1,10 @@
+"use client";
+
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { SoonButton } from "@/components/ui/soon-button";
 import type { Employee, Project } from "@/types/models";
+import { useLocale } from "@/stores/locale-store";
 
 export function DecisionPanel({
   project,
@@ -19,40 +22,54 @@ export function DecisionPanel({
   sending: boolean;
   onFinalize: () => void;
 }) {
+  const { t } = useLocale();
   const filled = accepted.length + pending.length + confirmed.length;
   const openSeats = Math.max(0, project.teamSize - filled);
   const sent = accepted.length + pending.length > 0;
 
   return (
     <aside className="card decision-panel">
-      <span className="status matching">Decision summary</span>
+      <span className="status matching">{t("decision.summary")}</span>
       <h2>{project.name}</h2>
       <p>{project.client}</p>
       <div className="decision-meta">
         <div>
-          <span>Team needed</span>
-          <strong>{project.teamSize} people</strong>
+          <span>{t("decision.needed")}</span>
+          <strong>
+            {t(
+              project.teamSize === 1
+                ? "common.people.one"
+                : "common.people.other",
+              { count: project.teamSize },
+            )}
+          </strong>
         </div>
         <div>
-          <span>Accepted</span>
+          <span>{t("decision.accepted")}</span>
           <strong className="green-text">
-            {accepted.length} of {project.teamSize}
+            {t("decision.of", {
+              count: accepted.length,
+              total: project.teamSize,
+            })}
           </strong>
         </div>
         {pending.length > 0 && (
           <div>
-            <span>Awaiting response</span>
+            <span>{t("sent.Pending")}</span>
             <strong>{pending.length}</strong>
           </div>
         )}
         <div>
-          <span>Ready to send</span>
+          <span>{t("decision.ready")}</span>
           <strong>{confirmed.length}</strong>
         </div>
       </div>
       <div
         className="team-stack"
-        aria-label={`${filled} of ${project.teamSize} seats filled`}
+        aria-label={t("decision.seats", {
+          count: filled,
+          total: project.teamSize,
+        })}
       >
         {accepted.map((employee) => (
           <Avatar employee={employee} small key={employee.id} />
@@ -71,12 +88,8 @@ export function DecisionPanel({
       <div className="decision-note">
         <Icon name="bell" />
         <p>
-          <strong>What happens next?</strong>
-          <span>
-            {sent
-              ? "Invited employees accept or decline from My Assignments. You’ll get a notification when they respond."
-              : "Confirmed employees receive an assignment request, and their managers are notified."}
-          </span>
+          <strong>{t("decision.next")}</strong>
+          <span>{sent ? t("decision.nextSent") : t("decision.nextDraft")}</span>
         </p>
       </div>
       <button
@@ -85,17 +98,19 @@ export function DecisionPanel({
         aria-busy={sending}
         onClick={onFinalize}
       >
-        {sending ? (
-          "Sending…"
-        ) : (
-          <>
-            Finalize {confirmed.length || ""} assignment
-            {confirmed.length === 1 ? "" : "s"}
-          </>
-        )}
+        {sending
+          ? t("common.sending")
+          : !confirmed.length
+            ? t("decision.finalizeNone")
+            : t(
+                confirmed.length === 1
+                  ? "decision.finalize.one"
+                  : "decision.finalize.other",
+                { count: confirmed.length },
+              )}
       </button>
       <SoonButton className="button text-only full">
-        Save and finish later
+        {t("decision.later")}
       </SoonButton>
     </aside>
   );

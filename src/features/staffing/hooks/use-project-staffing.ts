@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useAssignments } from "@/stores/assignments-store";
+import { useLocale } from "@/stores/locale-store";
 import type { Employee, Project } from "@/types/models";
 import {
   currentAssignment,
@@ -16,6 +17,7 @@ import { inviteFailureText } from "../utils/invite-failure";
 // Everything a lead needs to staff one project: who is shortlisted,
 // confirmed or already asked, open seats, and finalize.
 export function useProjectStaffing(project: Project, employees: Employee[]) {
+  const { t } = useLocale();
   const [sending, setSending] = useState(false);
   const shortlistStore = useShortlist();
   const { assignments, finalize, activeProjectsOf } = useAssignments();
@@ -39,9 +41,7 @@ export function useProjectStaffing(project: Project, employees: Employee[]) {
   };
   const canInvite = (employee: Employee) => {
     const sent = sentTo(employee.id);
-    return (
-      isStaffable(employee) && !(sent && isActiveAssignment(sent.status))
-    );
+    return isStaffable(employee) && !(sent && isActiveAssignment(sent.status));
   };
   // Other projects this person is on right now.
   const otherProjectsOf = (employeeId: number) =>
@@ -89,13 +89,16 @@ export function useProjectStaffing(project: Project, employees: Employee[]) {
           const skills = matched.length ? matched.join(", ") : employee.role;
           return {
             employeeId: employee.id,
-            message: `Your ${skills} experience is a strong fit for ${project.name}.`,
+            message: t("staffing.inviteMessage", {
+              skills,
+              project: project.name,
+            }),
             matchScore: score,
           };
         }),
       );
       if (!result.ok) {
-        return { ok: false, message: inviteFailureText(result, people) };
+        return { ok: false, message: inviteFailureText(result, people, t) };
       }
       shortlistStore.clearSent(
         project.id,
@@ -105,7 +108,7 @@ export function useProjectStaffing(project: Project, employees: Employee[]) {
     } catch {
       return {
         ok: false,
-        message: "Can’t reach the server. Try again shortly.",
+        message: t("err.offline"),
       };
     } finally {
       setSending(false);

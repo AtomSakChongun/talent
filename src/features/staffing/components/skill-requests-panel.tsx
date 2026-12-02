@@ -11,10 +11,12 @@ import { useEmployees } from "@/stores/employees-store";
 import { useRole } from "@/stores/role-store";
 import { useSkillRequests } from "@/stores/skill-requests-store";
 import { formatDate } from "@/utils/format-date";
+import { useLocale } from "@/stores/locale-store";
 
 // Raises employees asked for and are waiting on: a lead sees their team's,
 // a manager sees everyone's. Hidden when nothing is waiting.
 export function SkillRequestsPanel({ leadId }: { leadId: number }) {
+  const { t, locale } = useLocale();
   const { role } = useRole();
   const { employeeById } = useEmployees();
   const { currentEmployeeId } = useAssignments();
@@ -44,11 +46,8 @@ export function SkillRequestsPanel({ leadId }: { leadId: number }) {
       aria-labelledby="skill-requests-heading"
     >
       <header className="skill-requests-head">
-        <h2 id="skill-requests-heading">Skill level requests</h2>
-        <p>
-          {requests.length} waiting for your approval. Approving updates the
-          level everywhere, including match scores.
-        </p>
+        <h2 id="skill-requests-heading">{t("requestsPanel.title")}</h2>
+        <p>{t("requestsPanel.lede", { count: requests.length })}</p>
         {error && (
           <p className="field-error" role="alert">
             {error}
@@ -69,12 +68,14 @@ export function SkillRequestsPanel({ leadId }: { leadId: number }) {
                   <span>
                     <strong>{person.name}</strong>
                     <small>
-                      Asked {formatDate(request.requestedAt)}
+                      {t("requestsPanel.asked", {
+                        date: formatDate(request.requestedAt, locale),
+                      })}
                     </small>
                   </span>
                 </Link>
               ) : (
-                <span className="team-none">Unknown person</span>
+                <span className="team-none">{t("requestsPanel.unknown")}</span>
               )}
               <div className="skill-request-change">
                 <strong>{request.skill}</strong>
@@ -86,21 +87,28 @@ export function SkillRequestsPanel({ leadId }: { leadId: number }) {
                 <button
                   type="button"
                   className="button secondary"
-                  aria-label={`Decline ${request.skill} for ${person?.name ?? "this person"}`}
+                  aria-label={t("requestsPanel.declineLabel", {
+                    skill: request.skill,
+                    name: person?.name ?? t("requestsPanel.thisPerson"),
+                  })}
                   disabled={busyId !== null}
                   onClick={() => answer(request.id, false)}
                 >
-                  Decline
+                  {t("common.decline")}
                 </button>
                 <button
                   type="button"
                   className="button ink"
-                  aria-label={`Approve ${request.skill} at ${request.to} for ${person?.name ?? "this person"}`}
+                  aria-label={t("requestsPanel.approveLabel", {
+                    skill: request.skill,
+                    level: request.to,
+                    name: person?.name ?? t("requestsPanel.thisPerson"),
+                  })}
                   disabled={busyId !== null}
                   aria-busy={busyId === request.id}
                   onClick={() => answer(request.id, true)}
                 >
-                  Approve
+                  {t("common.approve")}
                 </button>
               </div>
             </li>
@@ -110,7 +118,7 @@ export function SkillRequestsPanel({ leadId }: { leadId: number }) {
       {requests.length > pager.pageSize && (
         <Pagination
           {...pager}
-          noun="requests"
+          noun={t("requestsPanel.noun")}
           onPageChange={pager.setPage}
           onPageSizeChange={pager.setPageSize}
         />

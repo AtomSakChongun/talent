@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import type { SkillRequest } from "@/types/models";
 import { formatDate } from "@/utils/format-date";
+import { useLocale } from "@/stores/locale-store";
 
 // What this person asked for, shown to the lead or manager who answers.
 // Tick one or several and approve or decline them together.
@@ -17,6 +18,7 @@ export function ReviewRequestsPanel({
   /** Resolves with an error message, or null once all were answered. */
   onAnswer: (ids: number[], approve: boolean) => Promise<string | null>;
 }) {
+  const { t, locale } = useLocale();
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState<"approve" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,19 +57,19 @@ export function ReviewRequestsPanel({
         <div>
           <h3 id="review-requests-heading">
             <Icon name="clock" size={15} />
-            {requests.length === 1
-              ? "1 level request"
-              : `${requests.length} level requests`}{" "}
-            from {personName}
+            {t(
+              requests.length === 1 ? "review.title.one" : "review.title.other",
+              { count: requests.length, name: personName },
+            )}
           </h3>
-          <p>Approving sets the new level everywhere, match scores included.</p>
+          <p>{t("review.lede")}</p>
         </div>
       </div>
 
       <div
         className="level-requests-table"
         role="group"
-        aria-label="Requests to answer"
+        aria-label={t("review.group")}
       >
         <label className="level-requests-head">
           <input
@@ -84,9 +86,9 @@ export function ReviewRequestsPanel({
               )
             }
           />
-          <span>Skill</span>
-          <span>Change</span>
-          <span>Asked</span>
+          <span>{t("common.skill")}</span>
+          <span>{t("review.change")}</span>
+          <span>{t("review.asked")}</span>
         </label>
         <ul>
           {requests.map((request) => {
@@ -109,7 +111,7 @@ export function ReviewRequestsPanel({
                   <b>{request.to}</b>
                 </span>
                 <span className="level-requests-now">
-                  {formatDate(request.requestedAt)}
+                  {formatDate(request.requestedAt, locale)}
                 </span>
               </li>
             );
@@ -120,8 +122,8 @@ export function ReviewRequestsPanel({
       <div className="level-requests-footer">
         <span role="status">
           {selected.length
-            ? `${selected.length} selected`
-            : "Tick the requests to answer"}
+            ? t("review.selected", { count: selected.length })
+            : t("review.tick")}
         </span>
         <div className="skill-request-actions">
           <button
@@ -131,7 +133,7 @@ export function ReviewRequestsPanel({
             aria-busy={busy === "decline"}
             onClick={() => answer(false)}
           >
-            Decline
+            {t("common.decline")}
           </button>
           <button
             type="button"
@@ -141,7 +143,9 @@ export function ReviewRequestsPanel({
             onClick={() => answer(true)}
           >
             <Icon name="check" size={14} />
-            {selected.length > 1 ? `Approve ${selected.length}` : "Approve"}
+            {selected.length > 1
+              ? t("common.approveCount", { count: selected.length })
+              : t("common.approve")}
           </button>
         </div>
       </div>

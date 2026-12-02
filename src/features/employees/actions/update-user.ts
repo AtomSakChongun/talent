@@ -1,5 +1,6 @@
 "use server";
 
+import { getTranslator } from "@/lib/locale";
 import { getSession } from "@/lib/session";
 import type { EmployeeInput } from "@/stores/employees-store";
 import { getEmployee } from "../api/get-employee";
@@ -19,12 +20,13 @@ export async function updateUserAction(
 ): Promise<UpdateUserResult> {
   // Checked here too, not just by hiding the page.
   const access = profileAccess(await getSession(), id);
+  const t = await getTranslator();
   if (!access) {
-    return { ok: false, message: "You can’t edit this profile." };
+    return { ok: false, message: t("form.err.cantEdit") };
   }
   const current = await getEmployee(id);
   if (!current) {
-    return { ok: false, message: "This person no longer exists." };
+    return { ok: false, message: t("form.err.gone") };
   }
   // On their own profile people change only their name, experience and
   // description; the rest stays as their manager set it.
@@ -41,13 +43,13 @@ export async function updateUserAction(
           employeeCode: current.employeeCode,
           employment: current.employment,
         };
-  const checked = await toUserFields(profile);
+  const checked = await toUserFields(profile, t);
   if (!checked.ok) return checked;
 
   try {
     await updateUser(id, checked.fields);
     return { ok: true };
   } catch (error) {
-    return apiErrorResult(error, "save the profile");
+    return apiErrorResult(error, "action.saveProfile", t);
   }
 }

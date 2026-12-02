@@ -1,37 +1,26 @@
 import { ApiError } from "@/lib/api-error";
-import type { ActionFailure, ActionResult } from "@/types/action-result";
+import type { MessageKey, Translate } from "@/lib/i18n";
+import type { ActionFailure } from "@/types/action-result";
 
 /** Turn a failed API call into something a person can act on. */
-export function toFailure(error: unknown, failedTo: string): ActionFailure {
+export function toFailure(
+  error: unknown,
+  failedTo: MessageKey,
+  t: Translate,
+): ActionFailure {
   if (!(error instanceof ApiError)) {
-    return {
-      ok: false,
-      status: null,
-      message: "Can’t reach the server. Try again shortly.",
-    };
+    return { ok: false, status: null, message: t("err.offline") };
   }
   const { status, detail, fields } = error;
   const message = () => {
-    if (status === 401) return "Your session expired. Sign in again.";
-    if (status === 403)
-      return "You don’t have permission to do this. If your role changed, sign in again.";
-    if (status === 404)
-      return "This no longer exists. Here’s the latest from the server.";
-    if (!detail) return `Couldn’t ${failedTo}. Try again.`;
-    return `Couldn’t ${failedTo}: ${detail}`;
+    if (status === 401) return t("err.expired");
+    if (status === 403) return t("err.forbidden");
+    if (status === 404) return t("err.gone");
+    const action = t(failedTo);
+    if (!detail) return t("err.failed", { action });
+    return t("err.failedDetail", { action, detail });
   };
   return { ok: false, status, message: message(), fields };
-}
-
-export async function runAction<T>(
-  call: () => Promise<T>,
-  failedTo: string,
-): Promise<ActionResult<T>> {
-  try {
-    return { ok: true, value: await call() };
-  } catch (error) {
-    return toFailure(error, failedTo);
-  }
 }
 
 /** Someone else changed the data first, so ours needs reloading. */

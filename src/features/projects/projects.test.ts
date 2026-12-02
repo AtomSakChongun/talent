@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiError, parseErrorBody } from "@/lib/api-error";
+import { translate } from "@/lib/i18n";
 import { isStale, toFailure } from "@/utils/action-failure";
 import { canChangeProject, canManageProjects } from "@/utils/project-access";
 import {
@@ -40,7 +41,11 @@ const input = {
 };
 
 const failure = (status: number, body: unknown) =>
-  toFailure(new ApiError(status, "x", parseErrorBody(body)), "save the project");
+  toFailure(
+    new ApiError(status, "x", parseErrorBody(body)),
+    "action.saveProject",
+    (key, params) => translate("en", key, params),
+  );
 
 test("a project from the backend becomes the app's project", () => {
   assert.deepEqual(toProject(row), {
@@ -112,7 +117,12 @@ test("401, 403, 500 and a network failure each say what to do", () => {
   assert.match(failure(401, { error: "Missing token" }).message, /Sign in/);
   assert.match(failure(403, { detail: "no" }).message, /permission/);
   assert.match(failure(500, {}).message, /Try again/);
-  const offline = toFailure(new TypeError("fetch failed"), "save");
+  const offline = toFailure(
+    new TypeError("fetch failed"),
+    "action.saveProject",
+    (key) => translate("th", key),
+  );
+  assert.match(offline.message, /เซิร์ฟเวอร์/);
   assert.equal(offline.status, null);
 });
 

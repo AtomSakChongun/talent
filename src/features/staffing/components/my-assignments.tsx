@@ -14,6 +14,7 @@ import { currentAssignment } from "@/utils/current-assignment";
 import type { Invitation } from "../types";
 import { CurrentProjectCard } from "./current-project-card";
 import { InvitationCard } from "./invitation-card";
+import { useLocale } from "@/stores/locale-store";
 
 export function MyAssignments({
   employee,
@@ -23,9 +24,14 @@ export function MyAssignments({
   /** Their own assignments, as of opening this page. */
   loaded: Assignment[];
 }) {
+  const { t } = useLocale();
   const { employees } = useEmployees();
-  const { assignments: stored, respond, activeProjectsOf, historyOf } =
-    useAssignments();
+  const {
+    assignments: stored,
+    respond,
+    activeProjectsOf,
+    historyOf,
+  } = useAssignments();
   const { projects } = useProjects();
   // The store has the latest answers; the page may know newer invitations.
   const assignments = [
@@ -65,20 +71,19 @@ export function MyAssignments({
 
   return (
     <>
-      <PageHeader
-        title="My assignments"
-        description="The projects you’re on now, and invitations waiting for your answer."
-      />
+      <PageHeader title={t("my.title")} description={t("my.lede")} />
       <div className="assignment-summary-grid">
         <div className="card assignment-summary-card">
           <span className="metric-symbol green">
             <Icon name="briefcase" />
           </span>
           <div>
-            <small>Current projects</small>
+            <small>{t("common.currentProjects")}</small>
             <strong>{currentProjects.length}</strong>
             <p>
-              {currentProjects.length ? "In progress" : "Free for new work"}
+              {currentProjects.length
+                ? t("common.inProgress")
+                : t("common.freeForWork")}
             </p>
           </div>
         </div>
@@ -87,9 +92,9 @@ export function MyAssignments({
             <Icon name="clock" />
           </span>
           <div>
-            <small>Awaiting response</small>
+            <small>{t("sent.Pending")}</small>
             <strong>{pendingCount}</strong>
-            <p>{pendingCount ? "Action required" : "Nothing to answer"}</p>
+            <p>{pendingCount ? t("my.action") : t("my.nothing")}</p>
           </div>
         </div>
         <div className="card assignment-summary-card">
@@ -97,7 +102,7 @@ export function MyAssignments({
             <Icon name="check" />
           </span>
           <div>
-            <small>Completed projects</small>
+            <small>{t("my.completed")}</small>
             <strong>{history.length}</strong>
             <p>
               <Link
@@ -107,7 +112,7 @@ export function MyAssignments({
                     : paths.employee(employee.id)
                 }
               >
-                See history
+                {t("my.history")}
               </Link>
             </p>
           </div>
@@ -117,8 +122,8 @@ export function MyAssignments({
       <section className="current-projects" aria-labelledby="current-heading">
         <div className="my-assignment-heading">
           <div>
-            <h2 id="current-heading">Current projects</h2>
-            <p>Projects you’ve joined that haven’t ended yet.</p>
+            <h2 id="current-heading">{t("common.currentProjects")}</h2>
+            <p>{t("my.currentLede")}</p>
           </div>
         </div>
         {currentProjects.length ? (
@@ -151,24 +156,19 @@ export function MyAssignments({
             })}
           </div>
         ) : (
-          <p className="section-empty">
-            You’re not on a project right now. Accepted invitations show up
-            here.
-          </p>
+          <p className="section-empty">{t("my.currentEmpty")}</p>
         )}
       </section>
 
       <div className="my-assignment-heading">
         <div>
-          <h2>Project invitations</h2>
-          <p>
-            {pendingCount > 0
-              ? "These team leads are waiting for your response."
-              : "You’re all caught up. New requests from team leads appear here."}
-          </p>
+          <h2>{t("my.invitations")}</h2>
+          <p>{pendingCount > 0 ? t("my.waiting") : t("my.caughtUp")}</p>
         </div>
         {pendingCount > 0 && (
-          <span className="pending-badge">{pendingCount} pending</span>
+          <span className="pending-badge">
+            {t("my.pending", { count: pendingCount })}
+          </span>
         )}
       </div>
 
@@ -192,10 +192,7 @@ export function MyAssignments({
                   ]);
                   return true;
                 }
-                setProblem(
-                  result?.message ??
-                    "Can’t reach the server. Try again shortly.",
-                );
+                setProblem(result?.message ?? t("err.offline"));
                 return false;
               }}
             />
@@ -205,8 +202,8 @@ export function MyAssignments({
             <div className="empty-icon">
               <Icon name="briefcase" />
             </div>
-            <h2>No open invitations</h2>
-            <p>When a team lead invites you to a project, it shows up here.</p>
+            <h2>{t("my.noInvites")}</h2>
+            <p>{t("my.noInvitesBody")}</p>
           </div>
         )}
       </div>

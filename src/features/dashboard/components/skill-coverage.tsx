@@ -1,10 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { Progress } from "@/components/ui/progress";
 import { paths } from "@/config/paths";
 import type { Employee } from "@/types/models";
+import { useLocale } from "@/stores/locale-store";
 
 export function SkillCoverage({ employees }: { employees: Employee[] }) {
+  const { t } = useLocale();
   const counts = new Map<string, number>();
   for (const employee of employees) {
     for (const skill of employee.skills) {
@@ -24,11 +28,11 @@ export function SkillCoverage({ employees }: { employees: Employee[] }) {
     <section className="card skill-card">
       <div className="section-head">
         <div>
-          <h2>Skill coverage</h2>
-          <p>Top skills across your team</p>
+          <h2>{t("coverage.title")}</h2>
+          <p>{t("coverage.lede")}</p>
         </div>
         <Link className="text-button" href={paths.talent}>
-          View talent <Icon name="arrow" size={15} />
+          {t("coverage.viewTalent")} <Icon name="arrow" size={15} />
         </Link>
       </div>
       <div className="skill-bars">
@@ -37,7 +41,9 @@ export function SkillCoverage({ employees }: { employees: Employee[] }) {
             <div>
               <span>{skill}</span>
               <small>
-                {count} {count === 1 ? "person" : "people"}
+                {t(count === 1 ? "common.people.one" : "common.people.other", {
+                  count,
+                })}
               </small>
             </div>
             <Progress value={coverage} />

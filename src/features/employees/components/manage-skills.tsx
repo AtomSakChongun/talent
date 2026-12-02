@@ -32,6 +32,7 @@ import { SkillRecommendations } from "./skill-recommendations";
 import { ManagedSkillCard } from "./managed-skill-card";
 import { RequestLevelsPanel } from "./request-levels-panel";
 import { ReviewRequestsPanel } from "./review-requests-panel";
+import { useLocale } from "@/stores/locale-store";
 
 const ALL_CATEGORIES = "All categories";
 
@@ -81,6 +82,7 @@ function SkillsEditor({
   /** Proficiency choices, lowest first. */
   levels: SkillLevel[];
 }) {
+  const { t } = useLocale();
   const { role } = useRole();
   const { skillsOf, saveSkills } = useSkills();
   const { setNotice, employeeById } = useEmployees();
@@ -112,6 +114,10 @@ function SkillsEditor({
   const [categoryFilter, setCategoryFilter] = useState(ALL_CATEGORIES);
   // One panel above the list at a time: adding a skill or asking for raises.
   const [panel, setPanel] = useState<"add" | "request" | null>(null);
+  // A skill picked from "Skills in demand", filled into the add form.
+  const [suggested, setSuggested] = useState("");
+  // Bumped after adding a skill so "Skills in demand" loads again.
+  const [demandKey, setDemandKey] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -141,7 +147,7 @@ function SkillsEditor({
     (request) =>
       request.employeeId === employee.id && request.status === "Pending",
   );
-  const reviewerLabel = lead?.name ?? "a manager";
+  const reviewerLabel = lead?.name ?? t("skills.aManager");
 
   // Diff the draft against what's saved and send only what changed.
   // Skills not on the server yet (no matrixId) have nothing to update.
@@ -224,7 +230,10 @@ function SkillsEditor({
     if (sent) {
       setNotice({
         employeeId: employee.id,
-        text: `${sent === 1 ? "Your request was" : `${sent} requests were`} sent to ${reviewerLabel}.`,
+        text:
+          sent === 1
+            ? t("skills.sentOne", { reviewer: reviewerLabel })
+            : t("skills.sentMany", { count: sent, reviewer: reviewerLabel }),
       });
     }
     return failed.length ? failed.join(" ") : null;
@@ -276,7 +285,7 @@ function SkillsEditor({
   // also goes straight into the store; other unsaved edits stay a draft.
   async function addSkill(name: string, category: string) {
     if (skills.some((skill) => skill.name.toLowerCase() === name.toLowerCase()))
-      return `${name} is already on this profile.`;
+      return t("skills.already", { name });
     const result = await addSkillAction(employee.id, name, category);
     if (!result.ok) return result.message;
     const added: EmployeeSkill = {
@@ -291,6 +300,9 @@ function SkillsEditor({
     setSkills((current) => [...current, { ...added, id: Date.now() }]);
     setJustSaved(false);
     setPanel(null);
+    // Reload the saved skills and what's still in demand.
+    router.refresh();
+    setDemandKey((key) => key + 1);
     return null;
   }
 
@@ -318,25 +330,17 @@ function SkillsEditor({
   const verifiedCount = skills.filter((skill) => skill.verified).length;
   const filtering = query.trim() !== "" || categoryFilter !== ALL_CATEGORIES;
 
-  // Skills in demand add straight away; a refusal shows as a toast since
-  // there's no form to hold the message.
-  async function addRecommended(name: string, category: string) {
-    const failed = await addSkill(name, category);
-    if (failed)
-      setNotice({ employeeId: employee.id, text: failed, tone: "error" });
-  }
-
   return (
     <>
       <BackLink
         href={
           role === "Employee" ? paths.myProfile : paths.employee(employee.id)
         }
-        label="Back to profile"
+        label={t("common.backToProfile")}
       />
       <PageHeader
-        title="Manage skills"
-        description={`Update ${employee.name}'s skills and how well they know each one. Smart Matching ranks people by these.`}
+        title={t("common.manageSkills")}
+        description={t("skills.lede", { name: employee.name })}
         action={
           <div className="save-area">
             <span
@@ -344,11 +348,11 @@ function SkillsEditor({
               role="status"
             >
               {saving
-                ? "Saving…"
+                ? t("common.saving")
                 : dirty
-                  ? "Unsaved changes"
+                  ? t("skills.unsaved")
                   : justSaved
-                    ? "All changes saved"
+                    ? t("skills.allSaved")
                     : ""}
             </span>
             <button
@@ -357,7 +361,7 @@ function SkillsEditor({
               disabled={!dirty || saving}
             >
               <Icon name="check" />
-              Save changes
+              {t("common.saveChanges")}
             </button>
           </div>
         }
@@ -366,25 +370,29 @@ function SkillsEditor({
       <div className="skills-overview-grid">
         <div className="card skills-overview-card">
           <div>
-            <small>Total skills</small>
+            <small>{t("skills.total")}</small>
             <strong>{skills.length}</strong>
             <p>
-              Across {categoryCount}{" "}
-              {categoryCount === 1 ? "category" : "categories"}
+              {t(
+                categoryCount === 1
+                  ? "skills.across.one"
+                  : "skills.across.other",
+                { count: categoryCount },
+              )}
             </p>
           </div>
         </div>
         <div className="card skills-overview-card">
           <div>
-            <small>Verified skills</small>
+            <small>{t("skills.verified")}</small>
             <strong>{verifiedCount}</strong>
-            <p>Confirmed by a team lead</p>
+            <p>{t("skills.confirmedByLead")}</p>
           </div>
         </div>
       </div>
 
       <div className="manage-skills-layout">
-        <section className="skills-cards" aria-label="Skills">
+        <section className="skills-cards" aria-label={t("common.skills")}>
           <div className="toolbar card skills-toolbar">
             <label className="search-box">
               <Icon name="search" />
@@ -392,12 +400,12 @@ function SkillsEditor({
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search skills or categories..."
-                aria-label="Search skills"
+                placeholder={t("skills.search")}
+                aria-label={t("skills.searchLabel")}
               />
             </label>
             <Select
-              label="Skill category"
+              label={t("skills.category")}
               value={categoryFilter}
               onChange={setCategoryFilter}
               options={[
@@ -408,16 +416,23 @@ function SkillsEditor({
                   ...categories,
                   ...skills.map((skill) => skill.category).filter(Boolean),
                 ]),
-              ].map((item) => ({ value: item, label: item }))}
+              ].map((item) => ({
+                value: item,
+                label:
+                  item === ALL_CATEGORIES ? t("skills.allCategories") : item,
+              }))}
             />
             <button
               type="button"
               className="button secondary"
-              onClick={() => setPanel("add")}
+              onClick={() => {
+                setSuggested("");
+                setPanel("add");
+              }}
               aria-pressed={panel === "add"}
             >
               <Icon name="plus" />
-              Add skill
+              {t("skills.add")}
             </button>
             {needsApproval && (
               <button
@@ -427,11 +442,11 @@ function SkillsEditor({
                 aria-pressed={panel === "request"}
               >
                 <Icon name="trend" />
-                Request a higher level
+                {t("request.title")}
                 {pending.length > 0 && (
                   <span
                     className="button-count"
-                    aria-label={`${pending.length} waiting`}
+                    aria-label={t("skills.waiting", { count: pending.length })}
                   >
                     {pending.length}
                   </span>
@@ -450,7 +465,10 @@ function SkillsEditor({
 
           {panel === "add" && (
             <AddSkillForm
+              // A new suggestion starts a fresh form.
+              key={suggested}
               categories={categories}
+              initialName={suggested}
               onAdd={addSkill}
               onClose={() => setPanel(null)}
             />
@@ -471,13 +489,13 @@ function SkillsEditor({
           {panel === "request" ? null : skills.length === 0 ? (
             <div className="card skills-panel-empty">
               <p>
-                No skills yet. Use <strong>Add skill</strong>, or add one of the
-                skills open projects need.
+                {t("skills.emptyBefore")} <strong>{t("skills.add")}</strong>
+                {t("skills.emptyAfter")}
               </p>
             </div>
           ) : visibleSkills.length === 0 ? (
             <div className="card skills-panel-empty">
-              <p>No skills match your search.</p>
+              <p>{t("skills.noMatch")}</p>
               <button
                 type="button"
                 className="button secondary"
@@ -486,7 +504,7 @@ function SkillsEditor({
                   setCategoryFilter(ALL_CATEGORIES);
                 }}
               >
-                Clear filters
+                {t("skills.clear")}
               </button>
             </div>
           ) : (
@@ -509,7 +527,10 @@ function SkillsEditor({
               </ul>
               {filtering && (
                 <p className="skills-panel-count" role="status">
-                  Showing {visibleSkills.length} of {skills.length}
+                  {t("skills.showing", {
+                    count: visibleSkills.length,
+                    total: skills.length,
+                  })}
                 </p>
               )}
             </>
@@ -517,8 +538,12 @@ function SkillsEditor({
         </section>
 
         <SkillRecommendations
-          skillNames={skills.map((skill) => skill.name)}
-          onAdd={addRecommended}
+          employeeId={employee.id}
+          refreshKey={demandKey}
+          onAdd={(name) => {
+            setSuggested(name);
+            setPanel("add");
+          }}
         />
       </div>
     </>

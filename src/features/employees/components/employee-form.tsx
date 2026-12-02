@@ -23,7 +23,6 @@ import {
 import {
   EMPLOYEE_LEVELS,
   EMPLOYMENT_TYPES,
-  USER_ROLE_LABELS,
   USER_ROLES,
   type Employee,
   type EmployeeLevel,
@@ -41,6 +40,7 @@ import type {
 } from "../types";
 import { MAX_EXPERIENCE } from "../utils/limits";
 import type { ProfileAccess } from "../utils/profile-access";
+import { useLocale } from "@/stores/locale-store";
 
 // Level starts empty on Add employee so it has to be chosen on purpose.
 type Values = Omit<
@@ -71,12 +71,6 @@ const FIELD_IDS: Record<FieldName, string> = {
   employment: "employee-employment",
   experience: "employee-experience",
   teamLeadId: "employee-team-lead",
-};
-
-const ACCESS_HINTS: Record<UserRole, string> = {
-  Employee: "Sees their own profile and assignments.",
-  Lead: "Leads their own team: staffs projects and verifies skills.",
-  Manager: "Full access across every team, including employee records.",
 };
 
 // Shared by Add employee and Edit profile. People editing their own profile
@@ -147,6 +141,7 @@ export function EmployeeForm({
     password: string,
   ) => void | Promise<SubmitError | null | void>;
 }) {
+  const { t } = useLocale();
   const { employees, employeeById } = useEmployees();
   const levelOptions = withCurrent(
     levels && levels.length
@@ -156,19 +151,16 @@ export function EmployeeForm({
   );
   const accessRoleOptions = withCurrent(
     accessRoles && accessRoles.length
-      ? accessRoles.map(({ value, label }) => ({ value, label }))
-      : USER_ROLES.map((role) => ({
-          value: role,
-          label: USER_ROLE_LABELS[role],
-        })),
+      ? accessRoles.map(({ value }) => ({ value, label: t(`role.${value}`) }))
+      : USER_ROLES.map((role) => ({ value: role, label: t(`role.${role}`) })),
     employee && {
       value: employee.accessRole,
-      label: USER_ROLE_LABELS[employee.accessRole],
+      label: t(`role.${employee.accessRole}`),
     },
   );
   const accessRoleLabel = (role: UserRole) =>
     accessRoleOptions.find((option) => option.value === role)?.label ??
-    USER_ROLE_LABELS[role];
+    t(`role.${role}`);
   // Team leads this person could report to (never themselves).
   const currentLead =
     employee?.accessRole === "Employee" && employee.teamLeadId !== null
@@ -250,16 +242,19 @@ export function EmployeeForm({
   function validate(): Errors {
     const next: Errors = {};
     const email = values.email.trim().toLowerCase();
-    if (!values.firstName.trim()) next.firstName = "Enter their first name.";
-    if (!values.lastName.trim()) next.lastName = "Enter their last name.";
+    if (!values.firstName.trim()) next.firstName = t("form.err.firstName");
+    if (!values.lastName.trim()) next.lastName = t("form.err.lastName");
     if (full) {
       const owner = employees.find(
         (person) => person.email === email && person.id !== employee?.id,
       );
-      if (!email) next.email = "Enter their work email.";
+      if (!email) next.email = t("form.err.email");
       else if (!isCompanyEmail(email))
-        next.email = `Use a @${COMPANY_EMAIL_DOMAIN} email.`;
-      else if (owner) next.email = `${owner.name} already uses this email.`;
+        next.email = t("form.err.emailDomain", {
+          domain: COMPANY_EMAIL_DOMAIN,
+        });
+      else if (owner)
+        next.email = t("form.err.emailTaken", { name: owner.name });
     }
     if (full) {
       const code = values.employeeCode.trim().toLowerCase();
@@ -268,35 +263,37 @@ export function EmployeeForm({
           person.employeeCode?.trim().toLowerCase() === code &&
           person.id !== employee?.id,
       );
-      if (!code) next.employeeCode = "Enter their employee ID.";
+      if (!code) next.employeeCode = t("form.err.code");
       else if (owner)
-        next.employeeCode = `${owner.name} already has this employee ID.`;
-      if (!values.employment) next.employment = "Choose an employment type.";
+        next.employeeCode = t("form.err.codeTaken", { name: owner.name });
+      if (!values.employment) next.employment = t("form.err.employment");
     }
-    if (full && !values.role.trim()) next.role = "Choose a job position.";
-    if (full && !values.level) next.level = "Choose a level.";
+    if (full && !values.role.trim()) next.role = t("form.err.role");
+    if (full && !values.level) next.level = t("form.err.level");
     if (full && values.accessRole === "Employee") {
       if (!leads.length)
         next.teamLeadId = leadsFailed
-          ? "Couldn’t load team leads. Reload the page to try again."
-          : "No team lead yet. Give someone the Team lead role first.";
+          ? t("form.err.leadsFailed")
+          : t("form.err.noLeads");
       else if (
         values.teamLeadId === null ||
         !leads.some((person) => person.id === values.teamLeadId)
       )
-        next.teamLeadId = "Choose a team lead.";
+        next.teamLeadId = t("form.err.lead");
     }
     if (withPassword && password.length < MIN_PASSWORD_LENGTH) {
       next.password = password
-        ? `Use at least ${MIN_PASSWORD_LENGTH} characters.`
-        : "Set a temporary password.";
+        ? t("form.err.passwordShort", { count: MIN_PASSWORD_LENGTH })
+        : t("form.err.password");
     }
     if (
       employee?.accessRole === "Lead" &&
       values.accessRole !== "Lead" &&
       reports.length
     ) {
-      next.accessRole = `Move ${reports.map((person) => person.name).join(", ")} to another team lead first.`;
+      next.accessRole = t("form.err.moveReports", {
+        names: reports.map((person) => person.name).join(", "),
+      });
     }
     const years = Number(values.experience);
     if (
@@ -305,7 +302,7 @@ export function EmployeeForm({
       years < 0 ||
       years > MAX_EXPERIENCE
     ) {
-      next.experience = `Enter whole years from 0 to ${MAX_EXPERIENCE}.`;
+      next.experience = t("form.err.experience", { max: MAX_EXPERIENCE });
     }
     return next;
   }
@@ -407,13 +404,13 @@ export function EmployeeForm({
       <div className="form-main">
         <FormSection
           step={numbered ? 1 : undefined}
-          title="Who they are"
-          description="How they show up in talent search and on project teams."
+          title={t("form.who")}
+          description={t("form.whoLede")}
         >
           <div className="field-grid">
             <div className="field" onBlur={checkOnBlur("firstName")}>
               <label htmlFor={FIELD_IDS.firstName}>
-                First name
+                {t("form.firstName")}
                 <Required />
               </label>
               <input
@@ -421,14 +418,14 @@ export function EmployeeForm({
                 value={values.firstName}
                 onChange={(event) => set("firstName", event.target.value)}
                 autoComplete="off"
-                placeholder="e.g. Somchai"
+                placeholder={t("form.firstNamePh")}
                 {...errorProps("firstName")}
               />
               {errorText("firstName")}
             </div>
             <div className="field" onBlur={checkOnBlur("lastName")}>
               <label htmlFor={FIELD_IDS.lastName}>
-                Last name
+                {t("form.lastName")}
                 <Required />
               </label>
               <input
@@ -436,7 +433,7 @@ export function EmployeeForm({
                 value={values.lastName}
                 onChange={(event) => set("lastName", event.target.value)}
                 autoComplete="off"
-                placeholder="e.g. Rattanakul"
+                placeholder={t("form.lastNamePh")}
                 {...errorProps("lastName")}
               />
               {errorText("lastName")}
@@ -444,7 +441,7 @@ export function EmployeeForm({
             {full ? (
               <div className="field" onBlur={checkOnBlur("email")}>
                 <label htmlFor={FIELD_IDS.email}>
-                  Work email
+                  {t("form.email")}
                   <Required />
                 </label>
                 <input
@@ -460,12 +457,12 @@ export function EmployeeForm({
                 {errorText("email")}
               </div>
             ) : (
-              <ReadOnlyField label="Work email" value={values.email} />
+              <ReadOnlyField label={t("form.email")} value={values.email} />
             )}
             {full ? (
               <div className="field" onBlur={checkOnBlur("employeeCode")}>
                 <label htmlFor={FIELD_IDS.employeeCode}>
-                  Employee ID
+                  {t("profileSide.employeeId")}
                   <Required />
                 </label>
                 <input
@@ -473,21 +470,21 @@ export function EmployeeForm({
                   value={values.employeeCode}
                   onChange={(event) => set("employeeCode", event.target.value)}
                   autoComplete="off"
-                  placeholder="e.g. TM-0005"
+                  placeholder={t("form.codePh")}
                   {...errorProps("employeeCode")}
                 />
                 {errorText("employeeCode")}
               </div>
             ) : (
               <ReadOnlyField
-                label="Employee ID"
-                value={values.employeeCode || "Not set"}
+                label={t("profileSide.employeeId")}
+                value={values.employeeCode || t("common.notSet")}
               />
             )}
             {full ? (
               <div className="field" onBlur={checkOnBlur("role")}>
                 <label htmlFor={FIELD_IDS.role}>
-                  Job position
+                  {t("form.position")}
                   <Required />
                 </label>
                 <Combobox
@@ -495,8 +492,8 @@ export function EmployeeForm({
                   value={values.role}
                   onChange={(role) => set("role", role)}
                   options={positionOptions}
-                  placeholder="Type to search, e.g. Backend"
-                  emptyText="No matching position"
+                  placeholder={t("form.positionPh")}
+                  emptyText={t("form.positionEmpty")}
                   invalid={Boolean(errors.role)}
                   describedBy={errorProps("role")["aria-describedby"]}
                 />
@@ -504,14 +501,14 @@ export function EmployeeForm({
               </div>
             ) : (
               <ReadOnlyField
-                label="Job position"
+                label={t("form.position")}
                 value={jobTitleOf(values.role)}
               />
             )}
             {withPassword && (
               <div className="field" onBlur={checkOnBlur("password")}>
                 <label htmlFor={FIELD_IDS.password}>
-                  Temporary password
+                  {t("form.password")}
                   <Required />
                 </label>
                 <input
@@ -533,8 +530,7 @@ export function EmployeeForm({
                   errorText("password")
                 ) : (
                   <p className="field-hint">
-                    At least {MIN_PASSWORD_LENGTH} characters. Share it with
-                    them so they can sign in.
+                    {t("form.passwordHint", { count: MIN_PASSWORD_LENGTH })}
                   </p>
                 )}
               </div>
@@ -544,14 +540,14 @@ export function EmployeeForm({
 
         <FormSection
           step={numbered ? 2 : undefined}
-          title="Where they fit"
-          description="Experience counts toward match scores; the team lead decides whose team view they appear in."
+          title={t("form.fit")}
+          description={t("form.fitLede")}
         >
           <div className="field-grid">
             {full ? (
               <div className="field" id={FIELD_IDS.accessRole}>
                 <span id="employee-access-label">
-                  Access role
+                  {t("form.accessRole")}
                   <Required />
                 </span>
                 <Select
@@ -566,13 +562,13 @@ export function EmployeeForm({
                   errorText("accessRole")
                 ) : (
                   <p className="field-hint">
-                    {ACCESS_HINTS[values.accessRole]}
+                    {t(`form.hint.${values.accessRole}`)}
                   </p>
                 )}
               </div>
             ) : (
               <ReadOnlyField
-                label="Access role"
+                label={t("form.accessRole")}
                 value={accessRoleLabel(values.accessRole)}
               />
             )}
@@ -583,7 +579,7 @@ export function EmployeeForm({
                 onBlur={checkOnBlur("level")}
               >
                 <span id="employee-level-label">
-                  Level
+                  {t("form.level")}
                   <Required />
                 </span>
                 <Select<EmployeeLevel | "">
@@ -591,14 +587,14 @@ export function EmployeeForm({
                   value={values.level}
                   onChange={(level) => set("level", level)}
                   options={levelOptions}
-                  placeholder="Choose a level"
+                  placeholder={t("form.levelPh")}
                   invalid={Boolean(errors.level)}
                   describedBy={errorProps("level")["aria-describedby"]}
                 />
                 {errorText("level")}
               </div>
             ) : (
-              <ReadOnlyField label="Level" value={values.level} />
+              <ReadOnlyField label={t("form.level")} value={values.level} />
             )}
             {full ? (
               <div
@@ -607,7 +603,7 @@ export function EmployeeForm({
                 onBlur={checkOnBlur("employment")}
               >
                 <span id="employee-employment-label">
-                  Employment
+                  {t("profileSide.employment")}
                   <Required />
                 </span>
                 <Select<string>
@@ -626,7 +622,7 @@ export function EmployeeForm({
                         }
                       : undefined,
                   )}
-                  placeholder="Choose employment type"
+                  placeholder={t("form.employmentPh")}
                   invalid={Boolean(errors.employment)}
                   describedBy={errorProps("employment")["aria-describedby"]}
                 />
@@ -634,13 +630,13 @@ export function EmployeeForm({
               </div>
             ) : (
               <ReadOnlyField
-                label="Employment"
-                value={values.employment || "Not set"}
+                label={t("profileSide.employment")}
+                value={values.employment || t("common.notSet")}
               />
             )}
             <div className="field" onBlur={checkOnBlur("experience")}>
               <label htmlFor={FIELD_IDS.experience}>
-                Years of experience
+                {t("form.experience")}
                 <Required />
               </label>
               <div
@@ -649,7 +645,7 @@ export function EmployeeForm({
                 <button
                   type="button"
                   onClick={() => changeExperience(-1)}
-                  aria-label="One year less"
+                  aria-label={t("form.yearLess")}
                 >
                   −
                 </button>
@@ -666,7 +662,7 @@ export function EmployeeForm({
                 <button
                   type="button"
                   onClick={() => changeExperience(1)}
-                  aria-label="One year more"
+                  aria-label={t("form.yearMore")}
                 >
                   +
                 </button>
@@ -675,23 +671,23 @@ export function EmployeeForm({
             </div>
             {values.accessRole !== "Employee" ? (
               <div className="field">
-                <span>Team lead</span>
+                <span>{t("form.teamLead")}</span>
                 <p className="field-static">
                   {values.accessRole === "Lead"
-                    ? "Leads their own team"
-                    : "None: managers oversee every team"}
+                    ? t("profile.leadsOwnTeam")
+                    : t("form.managersOversee")}
                 </p>
               </div>
             ) : full && !leads.length ? (
               <div className="field" id={FIELD_IDS.teamLeadId}>
                 <span>
-                  Team lead
+                  {t("form.teamLead")}
                   <Required />
                 </span>
                 <p className="field-static" role="alert">
                   {leadsFailed
-                    ? "Couldn’t load team leads. Reload the page to try again."
-                    : "No team lead yet. Give someone the Team lead role first."}
+                    ? t("form.err.leadsFailed")
+                    : t("form.err.noLeads")}
                 </p>
               </div>
             ) : full ? (
@@ -701,7 +697,7 @@ export function EmployeeForm({
                 onBlur={checkOnBlur("teamLeadId")}
               >
                 <span id="employee-lead-label">
-                  Team lead
+                  {t("form.teamLead")}
                   <Required />
                 </span>
                 <Select<number>
@@ -712,7 +708,7 @@ export function EmployeeForm({
                     value: person.id,
                     label: person.name,
                   }))}
-                  placeholder="Choose a team lead"
+                  placeholder={t("form.leadPh")}
                   invalid={Boolean(errors.teamLeadId)}
                   describedBy={errorProps("teamLeadId")["aria-describedby"]}
                 />
@@ -720,21 +716,21 @@ export function EmployeeForm({
               </div>
             ) : (
               <ReadOnlyField
-                label="Team lead"
-                value={lead?.name ?? "No team lead"}
+                label={t("form.teamLead")}
+                value={lead?.name ?? t("form.noLead")}
               />
             )}
             <div className="field wide">
               <label htmlFor="employee-goal">
-                Description
-                <span className="optional-mark">(optional)</span>
+                {t("form.description")}
+                <span className="optional-mark">{t("form.optional")}</span>
               </label>
               <textarea
                 id="employee-goal"
                 rows={3}
                 value={values.goal}
                 onChange={(event) => set("goal", event.target.value)}
-                placeholder="What do they want to grow into? e.g. Lead a mobile team"
+                placeholder={t("form.goalPh")}
               />
             </div>
           </div>
@@ -751,34 +747,39 @@ export function EmployeeForm({
               }}
             />
             <strong>
-              {fullName(values.firstName, values.lastName) || "New employee"}
+              {fullName(values.firstName, values.lastName) ||
+                t("form.newEmployee")}
             </strong>
-            <span>{values.role.trim() || "Job position"}</span>
+            <span>{values.role.trim() || t("form.position")}</span>
           </div>
           <dl className="employee-preview-facts">
             <div>
-              <dt>Level</dt>
-              <dd>{values.level || "Not set"}</dd>
+              <dt>{t("form.level")}</dt>
+              <dd>{values.level || t("common.notSet")}</dd>
             </div>
             <div>
-              <dt>Experience</dt>
+              <dt>{t("common.experience")}</dt>
               <dd>
-                {values.experience || 0}{" "}
-                {Number(values.experience) === 1 ? "year" : "years"}
+                {t(
+                  Number(values.experience) === 1
+                    ? "common.year"
+                    : "common.years",
+                  { count: values.experience || 0 },
+                )}
               </dd>
             </div>
             <div>
-              <dt>Access</dt>
+              <dt>{t("form.access")}</dt>
               <dd>{accessRoleLabel(values.accessRole)}</dd>
             </div>
             <div>
-              <dt>Team lead</dt>
+              <dt>{t("form.teamLead")}</dt>
               <dd>
                 {values.accessRole === "Lead"
-                  ? "Self"
+                  ? t("form.self")
                   : values.accessRole === "Manager"
-                    ? "None"
-                    : (lead?.name ?? "Not set")}
+                    ? t("form.none")
+                    : (lead?.name ?? t("common.notSet"))}
               </dd>
             </div>
           </dl>
@@ -793,21 +794,21 @@ export function EmployeeForm({
             disabled={saving || (Boolean(employee) && !dirty)}
             aria-busy={saving}
           >
-            {saving ? "Saving…" : submitLabel}
+            {saving ? t("common.saving") : submitLabel}
           </button>
           {confirmDiscard ? (
             <div className="discard-confirm" role="alert">
-              <p>Discard your changes?</p>
+              <p>{t("form.discardAsk")}</p>
               <div>
                 <button
                   type="button"
                   className="button secondary"
                   onClick={() => setConfirmDiscard(false)}
                 >
-                  Keep editing
+                  {t("form.keepEditing")}
                 </button>
                 <Link className="button danger" href={cancelHref}>
-                  Discard
+                  {t("form.discard")}
                 </Link>
               </div>
             </div>
@@ -817,11 +818,11 @@ export function EmployeeForm({
               className="button secondary full"
               onClick={() => setConfirmDiscard(true)}
             >
-              Cancel
+              {t("common.cancel")}
             </button>
           ) : (
             <Link className="button secondary full" href={cancelHref}>
-              Cancel
+              {t("common.cancel")}
             </Link>
           )}
           <small>{note}</small>

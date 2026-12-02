@@ -3,6 +3,7 @@
 import { PAGE_SIZE_OPTIONS } from "@/hooks/use-pagination";
 import { Icon } from "./icon";
 import { Select } from "./select";
+import { useLocale } from "@/stores/locale-store";
 
 // Page numbers with gaps: 1 … 4 5 6 … 12
 function pageList(page: number, count: number): (number | "gap")[] {
@@ -38,16 +39,16 @@ export function Pagination({
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
 }) {
+  const { t } = useLocale();
   if (!total) return null;
 
   return (
     <div className="pagination">
       <p className="pagination-summary" aria-live="polite">
-        Showing <strong>{from}</strong>–<strong>{to}</strong> of{" "}
-        <strong>{total}</strong> {noun}
+        {t("pagination.summary", { from, to, total, noun })}
       </p>
       <div className="pagination-size">
-        <span id={`page-size-${noun}`}>Rows per page</span>
+        <span id={`page-size-${noun}`}>{t("pagination.rows")}</span>
         <Select
           className="select-compact"
           labelledBy={`page-size-${noun}`}
@@ -60,12 +61,15 @@ export function Pagination({
         />
       </div>
       {pageCount > 1 && (
-        <nav className="pagination-pages" aria-label={`${noun} pages`}>
+        <nav
+          className="pagination-pages"
+          aria-label={t("pagination.pages", { noun })}
+        >
           <button
             className="pagination-step"
             onClick={() => onPageChange(page - 1)}
             disabled={page === 1}
-            aria-label="Previous page"
+            aria-label={t("pagination.prev")}
           >
             <Icon name="chevron" size={16} />
           </button>
@@ -84,7 +88,7 @@ export function Pagination({
                 className="pagination-page"
                 onClick={() => onPageChange(item)}
                 aria-current={item === page ? "page" : undefined}
-                aria-label={`Page ${item}`}
+                aria-label={t("pagination.page", { page: item })}
               >
                 {item}
               </button>
@@ -94,7 +98,7 @@ export function Pagination({
             className="pagination-step"
             onClick={() => onPageChange(page + 1)}
             disabled={page === pageCount}
-            aria-label="Next page"
+            aria-label={t("pagination.next")}
           >
             <Icon name="chevron" size={16} />
           </button>

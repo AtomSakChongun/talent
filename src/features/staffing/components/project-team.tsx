@@ -1,7 +1,10 @@
+"use client";
+
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import type { Employee, Project } from "@/types/models";
 import { jobTitleOf } from "@/utils/job-title";
+import { useLocale } from "@/stores/locale-store";
 
 // Read-only team view: who has joined and who was asked, or the final team
 // once the project has ended.
@@ -17,14 +20,20 @@ export function ProjectTeam({
   accepted: Employee[];
   pending: Employee[];
 }) {
+  const { t } = useLocale();
   const ended = project.status === "Completed";
   // After a project ends its accepted count is zero, so the final team is
   // counted from completed assignments.
   const summary = ended
     ? teamKnown
-      ? `${accepted.length} ${accepted.length === 1 ? "person" : "people"} worked on this project`
-      : "Only team leads and managers see the full team."
-    : `${teamKnown ? accepted.length : project.acceptedCount} of ${project.teamSize} seats filled`;
+      ? t(accepted.length === 1 ? "team.worked.one" : "team.worked.other", {
+          count: accepted.length,
+        })
+      : t("team.leadsOnly")
+    : t("decision.seats", {
+        count: teamKnown ? accepted.length : project.acceptedCount,
+        total: project.teamSize,
+      });
   const members = [
     ...accepted.map((employee) => ({ employee, status: "Accepted" as const })),
     ...pending.map((employee) => ({ employee, status: "Pending" as const })),
@@ -32,10 +41,8 @@ export function ProjectTeam({
 
   return (
     <aside className="card decision-panel">
-      <h2>{ended && teamKnown ? "Final team" : "Team"}</h2>
-      <p>
-        {summary}
-      </p>
+      <h2>{ended && teamKnown ? t("team.final") : t("invite.team")}</h2>
+      <p>{summary}</p>
       {members.length ? (
         <ul className="team-list">
           {members.map(({ employee, status }) => (
@@ -52,9 +59,9 @@ export function ProjectTeam({
                 />
                 {status === "Accepted"
                   ? ended
-                    ? "Completed"
-                    : "Joined"
-                  : "Invited"}
+                    ? t("sent.Completed")
+                    : t("sent.Accepted")
+                  : t("team.invited")}
               </span>
             </li>
           ))}
@@ -62,10 +69,10 @@ export function ProjectTeam({
       ) : (
         <p className="team-empty">
           {!teamKnown
-            ? "You aren’t on this team."
+            ? t("team.notOn")
             : ended
-            ? "No one was on the team when it ended."
-            : "No one has joined this project yet."}
+              ? t("team.noneEnded")
+              : t("team.noneYet")}
         </p>
       )}
     </aside>

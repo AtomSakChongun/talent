@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { SkillNameInput, type SkillOption } from "./skill-name-input";
+import { useLocale } from "@/stores/locale-store";
 
 export type SkillRow = { id: number; name: string };
 
@@ -38,6 +39,7 @@ export function RequiredSkillsTable({
   /** Id of the visible "Required skills" label. */
   labelledBy: string;
 }) {
+  const { t } = useLocale();
   const errorId = `${formId}-skills-error`;
   // The row added last takes focus as it appears.
   const [focusId, setFocusId] = useState<number | null>(null);
@@ -113,9 +115,9 @@ export function RequiredSkillsTable({
               <th scope="col" className="skill-number">
                 #
               </th>
-              <th scope="col">Skill</th>
+              <th scope="col">{t("common.skill")}</th>
               <th scope="col" className="skill-remove">
-                <span className="sr-only">Remove</span>
+                <span className="sr-only">{t("common.remove")}</span>
               </th>
             </tr>
           </thead>
@@ -150,20 +152,17 @@ export function RequiredSkillsTable({
                       onCommit={(next) => goToEmpty(rename(row.id, next))}
                       onEmptyBackspace={() => remove(index, index - 1)}
                       onPasteList={pasteList}
-                      label={`Skill ${index + 1}`}
+                      label={t("skillTable.row", { index: index + 1 })}
                       invalid={repeat >= 0 || (Boolean(error) && !named.length)}
                       describedBy={
-                        [
-                          repeat >= 0 && noteId,
-                          error && errorId,
-                        ]
+                        [repeat >= 0 && noteId, error && errorId]
                           .filter(Boolean)
                           .join(" ") || undefined
                       }
                     />
                     {repeat >= 0 && (
                       <span className="skill-repeated" id={noteId}>
-                        Same as row {repeat + 1}
+                        {t("skillTable.sameAs", { row: repeat + 1 })}
                       </span>
                     )}
                   </td>
@@ -172,7 +171,11 @@ export function RequiredSkillsTable({
                       <button
                         type="button"
                         className="managed-skill-remove"
-                        aria-label={`Remove ${name || `skill ${index + 1}`}`}
+                        aria-label={
+                          name
+                            ? t("common.removeName", { name })
+                            : t("skillTable.removeRow", { index: index + 1 })
+                        }
                         onClick={() => remove(index, index)}
                       >
                         <Icon name="close" size={15} />
@@ -191,11 +194,16 @@ export function RequiredSkillsTable({
             onClick={() => goToEmpty(rows)}
           >
             <Icon name="plus" size={15} />
-            Add skill
+            {t("skills.add")}
           </button>
           <p aria-live="polite">
             {named.length > 0 &&
-              `${named.length} ${named.length === 1 ? "skill" : "skills"}`}
+              t(
+                named.length === 1
+                  ? "skillTable.count.one"
+                  : "skillTable.count.other",
+                { count: named.length },
+              )}
           </p>
         </div>
       </div>
@@ -204,9 +212,7 @@ export function RequiredSkillsTable({
           {error}
         </p>
       ) : (
-        <p className="field-hint">
-          Press Enter for the next skill, or paste a list separated by commas.
-        </p>
+        <p className="field-hint">{t("skillTable.hint")}</p>
       )}
     </>
   );

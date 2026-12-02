@@ -12,13 +12,17 @@ import {
 } from "@/features/employees/utils/profile-access";
 import { USER_ROLE_LABELS, USER_ROLES } from "@/types/models";
 import { getSession } from "@/lib/session";
+import { getTranslator } from "@/lib/locale";
 
 // Loads the signed-in person's data on the server before rendering (see
 // the (app) layout), so navigating here waits for it. Opt out of
 // instant-navigation validation like the layout does.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Add employee" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslator();
+  return { title: t("addEmployee.title") };
+}
 
 export default async function NewEmployeePage() {
   const user = await getSession();

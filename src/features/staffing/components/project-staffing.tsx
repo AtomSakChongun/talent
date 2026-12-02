@@ -22,6 +22,7 @@ import { MatchCard } from "./match-card";
 import { ProjectTeam } from "./project-team";
 import { RequirementCoverage } from "./requirement-coverage";
 import { ScoreLegend } from "./score-breakdown";
+import { useLocale } from "@/stores/locale-store";
 
 export function ProjectStaffing({
   projectId,
@@ -38,6 +39,7 @@ export function ProjectStaffing({
 }
 
 function Staffing({ project }: { project: Project }) {
+  const { t, locale } = useLocale();
   const employees = useSkilledEmployees(useEmployees().employees);
   const { role } = useRole();
   const { selectProject } = useProjects();
@@ -74,7 +76,9 @@ function Staffing({ project }: { project: Project }) {
       result.ok
         ? {
             tone: "success",
-            text: `Assignment request sent to ${formatNames(result.names)}. You'll be notified when they respond.`,
+            text: t("staffing.sent", {
+              names: formatNames(result.names, locale),
+            }),
           }
         : { tone: "error", text: result.message },
     );
@@ -100,13 +104,13 @@ function Staffing({ project }: { project: Project }) {
             <section aria-labelledby="shortlist-heading">
               <div className="assignment-title">
                 <div>
-                  <h2 id="shortlist-heading">Shortlist</h2>
-                  <p>
-                    Confirm the people you want, then finalize to send requests.
-                  </p>
+                  <h2 id="shortlist-heading">{t("staffing.shortlist")}</h2>
+                  <p>{t("staffing.shortlistLede")}</p>
                 </div>
                 <span className="status matching">
-                  {staffing.shortlist.length} shortlisted
+                  {t("staffing.shortlisted", {
+                    count: staffing.shortlist.length,
+                  })}
                 </span>
               </div>
               {staffing.candidates.length ? (
@@ -135,14 +139,15 @@ function Staffing({ project }: { project: Project }) {
                   );
                 })
               ) : (
-                <p className="section-empty">
-                  No one shortlisted yet. Add people from the recommendations
-                  below.
-                </p>
+                <p className="section-empty">{t("staffing.shortlistEmpty")}</p>
               )}
               {staffing.confirmed.length > 0 && (
                 <div className="finalize-inline">
-                  <p>{staffing.confirmed.length} confirmed, ready to send</p>
+                  <p>
+                    {t("staffing.readyToSend", {
+                      count: staffing.confirmed.length,
+                    })}
+                  </p>
                   <button
                     className="button primary"
                     onClick={handleFinalize}
@@ -150,8 +155,13 @@ function Staffing({ project }: { project: Project }) {
                     aria-busy={staffing.sending}
                   >
                     {staffing.sending
-                      ? "Sending…"
-                      : `Finalize ${staffing.confirmed.length} assignment${staffing.confirmed.length === 1 ? "" : "s"}`}
+                      ? t("common.sending")
+                      : t(
+                          staffing.confirmed.length === 1
+                            ? "decision.finalize.one"
+                            : "decision.finalize.other",
+                          { count: staffing.confirmed.length },
+                        )}
                   </button>
                 </div>
               )}
@@ -159,15 +169,14 @@ function Staffing({ project }: { project: Project }) {
 
             {staffed ? (
               <p className="section-empty">
-                All {project.teamSize} seats are accepted, so there is no one
-                left to recommend.
+                {t("staffing.allAccepted", { count: project.teamSize })}
               </p>
             ) : (
               <section aria-labelledby="recommended-heading">
                 <div className="assignment-title">
                   <div>
                     <h2 id="recommended-heading">
-                      Recommended for this project
+                      {t("staffing.recommended")}
                     </h2>
                     <ScoreLegend />
                   </div>
@@ -176,7 +185,7 @@ function Staffing({ project }: { project: Project }) {
                     href={paths.matching}
                     onClick={() => selectProject(project.id)}
                   >
-                    See all in Smart Matching <Icon name="arrow" size={14} />
+                    {t("staffing.seeAll")} <Icon name="arrow" size={14} />
                   </Link>
                 </div>
                 {recommendations.length ? (
@@ -196,16 +205,14 @@ function Staffing({ project }: { project: Project }) {
                     <div className="card pagination-card">
                       <Pagination
                         {...recommendedPager}
-                        noun="recommendations"
+                        noun={t("staffing.recommendationsNoun")}
                         onPageChange={recommendedPager.setPage}
                         onPageSizeChange={recommendedPager.setPageSize}
                       />
                     </div>
                   </div>
                 ) : (
-                  <p className="section-empty">
-                    Everyone who fits is already shortlisted or invited.
-                  </p>
+                  <p className="section-empty">{t("staffing.everyoneIn")}</p>
                 )}
               </section>
             )}

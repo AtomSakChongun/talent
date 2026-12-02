@@ -3,6 +3,7 @@ import { getEmployee } from "@/features/employees/api/get-employee";
 import { getProficiencies } from "@/features/employees/api/get-proficiencies";
 import { getSkillCategories } from "@/features/employees/api/get-skill-categories";
 import { ManageSkills } from "@/features/employees/components/manage-skills";
+import { getTranslator } from "@/lib/locale";
 
 // Loads the signed-in person's data on the server before rendering (see
 // the (app) layout), so navigating here waits for it. Opt out of
@@ -14,7 +15,12 @@ export async function generateMetadata({
 }: PageProps<"/talent/[id]/skills">): Promise<Metadata> {
   const { id } = await params;
   const employee = await getEmployee(Number(id));
-  return { title: employee ? `${employee.name} · Skills` : "Manage skills" };
+  const t = await getTranslator();
+  return {
+    title: employee
+      ? t("meta.skillsOf", { name: employee.name })
+      : t("common.manageSkills"),
+  };
 }
 
 export default async function EmployeeSkillsPage({

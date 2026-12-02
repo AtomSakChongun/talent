@@ -1,12 +1,8 @@
 "use server";
 
 import type { ActionResult } from "@/types/action-result";
-import type {
-  Assignment,
-  AssignmentAnswer,
-  InviteInput,
-} from "@/types/models";
-import { runAction } from "@/utils/action-failure";
+import type { Assignment, AssignmentAnswer, InviteInput } from "@/types/models";
+import { runAction } from "@/utils/run-action";
 import { createAssignments } from "../api/create-assignments";
 import { respondAssignment } from "../api/respond-assignment";
 
@@ -18,7 +14,7 @@ export async function inviteAction(
 ): Promise<ActionResult<Assignment[]>> {
   return runAction(
     () => createAssignments(projectId, invites),
-    "send the requests",
+    "action.sendRequests",
   );
 }
 
@@ -29,6 +25,6 @@ export async function respondAction(
 ): Promise<ActionResult<Assignment>> {
   return runAction(
     () => respondAssignment(id, answer, reason),
-    "save your answer",
+    "action.saveAnswer",
   );
 }

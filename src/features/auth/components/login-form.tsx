@@ -165,7 +165,6 @@ export function LoginForm({ next }: { next?: string }) {
             >
               {pending ? t("login.submitting") : t("login.submit")}
             </button>
-            <p className="login-help">{t("login.help")}</p>
           </form>
         </div>
       </div>

@@ -1,20 +1,24 @@
+"use client";
+
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { paths } from "@/config/paths";
 import type { Project } from "@/types/models";
 import { formatDate } from "@/utils/format-date";
+import { useLocale } from "@/stores/locale-store";
 
 export function RecentlyCompleted({
   projects,
 }: {
   projects: { project: Project; members: number }[];
 }) {
+  const { t, locale } = useLocale();
   return (
     <section className="card">
       <div className="section-head">
         <div>
-          <h2>Recently completed</h2>
-          <p>Projects a lead has ended</p>
+          <h2>{t("completed.title")}</h2>
+          <p>{t("completed.lede")}</p>
         </div>
       </div>
       {projects.length ? (
@@ -29,19 +33,26 @@ export function RecentlyCompleted({
               <div>
                 <strong>{project.name}</strong>
                 <span>
-                  {members} {members === 1 ? "person" : "people"} ·{" "}
-                  {project.client}
+                  {t(
+                    members === 1 ? "common.people.one" : "common.people.other",
+                    { count: members },
+                  )}{" "}
+                  · {project.client}
                 </span>
               </div>
               <small>
-                {project.endedAt ? `Ended ${formatDate(project.endedAt)}` : ""}
+                {project.endedAt
+                  ? t("common.ended", {
+                      date: formatDate(project.endedAt, locale),
+                    })
+                  : ""}
               </small>
               <Icon name="chevron" size={16} />
             </Link>
           ))}
         </div>
       ) : (
-        <p className="attention-empty">No projects have ended yet.</p>
+        <p className="attention-empty">{t("completed.empty")}</p>
       )}
     </section>
   );

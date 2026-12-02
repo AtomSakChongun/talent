@@ -1,6 +1,8 @@
 "use server";
 
 import { ApiError } from "@/lib/api-client";
+import type { MessageKey } from "@/lib/i18n";
+import { getTranslator } from "@/lib/locale";
 import type { SkillLevel, SkillRequest } from "@/types/models";
 import { createSkillRequest } from "../api/create-skill-request";
 import { deleteSkillRequest } from "../api/delete-skill-request";
@@ -15,26 +17,22 @@ import { toSkillRequest } from "../api/skill-request-response";
 export type SkillRequestResult =
   { ok: true; request: SkillRequest } | { ok: false; message: string };
 
-function errorMessage(error: unknown, failedTo: string) {
-  if (!(error instanceof ApiError)) {
-    return "Can’t reach the server. Try again shortly.";
-  }
+async function errorMessage(error: unknown, failedTo: MessageKey) {
+  const t = await getTranslator();
+  if (!(error instanceof ApiError)) return t("err.offline");
   switch (error.status) {
     case 401:
-      return "Your session expired. Sign in again.";
+      return t("err.expired");
     case 403:
-      return "You don’t have permission to do this. If your role changed, sign in again.";
+      return t("err.forbidden");
     case 404:
-      return "This request no longer exists. Reload the page to see the latest.";
+      return t("requests.err.gone");
     case 409:
-      return (
-        error.detail ||
-        "This request was already answered, or one is already waiting."
-      );
+      return error.detail || t("requests.err.conflict");
     default:
       return error.detail
-        ? `Couldn’t ${failedTo}: ${error.detail}`
-        : `Couldn’t ${failedTo}. Try again.`;
+        ? t("err.failedDetail", { action: t(failedTo), detail: error.detail })
+        : t("err.failed", { action: t(failedTo) });
   }
 }
 
@@ -45,10 +43,8 @@ export async function requestRaiseAction(
   const proficiencies = await getProficiencies();
   const proficiencyId = proficiencies?.find((item) => item.value === to)?.id;
   if (proficiencyId === undefined) {
-    return {
-      ok: false,
-      message: `Can’t request ${to}: the server doesn’t list that level.`,
-    };
+    const t = await getTranslator();
+    return { ok: false, message: t("requests.err.level", { level: to }) };
   }
   try {
     const row = await createSkillRequest({
@@ -57,7 +53,10 @@ export async function requestRaiseAction(
     });
     return { ok: true, request: toSkillRequest(row) };
   } catch (error) {
-    return { ok: false, message: errorMessage(error, "send the request") };
+    return {
+      ok: false,
+      message: await errorMessage(error, "action.sendRequest"),
+    };
   }
 }
 
@@ -71,9 +70,9 @@ export async function reviewSkillRequestAction(
   } catch (error) {
     return {
       ok: false,
-      message: errorMessage(
+      message: await errorMessage(
         error,
-        approve ? "approve the request" : "decline the request",
+        approve ? "action.approveRequest" : "action.declineRequest",
       ),
     };
   }
@@ -86,6 +85,9 @@ export async function cancelSkillRequestAction(
     await deleteSkillRequest(id);
     return { ok: true };
   } catch (error) {
-    return { ok: false, message: errorMessage(error, "cancel the request") };
+    return {
+      ok: false,
+      message: await errorMessage(error, "action.cancelRequest"),
+    };
   }
 }

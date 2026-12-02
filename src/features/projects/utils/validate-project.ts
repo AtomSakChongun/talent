@@ -1,3 +1,4 @@
+import { translate, type Translate } from "@/lib/i18n";
 import type { ProjectInput } from "@/types/models";
 
 export const MAX_NAME_LENGTH = 150;
@@ -37,21 +38,20 @@ export function toFormErrors(
 
 export function validateProject(
   input: Omit<ProjectInput, "jobPositionId"> & { jobPositionId: number | null },
+  t: Translate = (key, params) => translate("en", key, params),
 ): ProjectErrors {
   const errors: ProjectErrors = {};
   const name = input.name.trim();
-  if (!name) errors.name = "Enter a project name.";
+  if (!name) errors.name = t("project.err.name");
   else if ([...name].length > MAX_NAME_LENGTH)
-    errors.name = `Use at most ${MAX_NAME_LENGTH} characters.`;
+    errors.name = t("project.err.nameLong", { max: MAX_NAME_LENGTH });
   if (input.jobPositionId === null)
-    errors.jobPositionId = "Choose a primary role.";
+    errors.jobPositionId = t("project.err.role");
   const keys = input.skills.map((skill) => skill.trim().toLowerCase());
-  if (!keys.length)
-    errors.skills =
-      "Add at least one required skill so we can match people to this project.";
+  if (!keys.length) errors.skills = t("project.err.skills");
   else if (new Set(keys).size < keys.length)
-    errors.skills = "Each skill can be listed once. Remove the repeated one.";
+    errors.skills = t("project.err.repeat");
   if (!Number.isInteger(input.teamSize) || input.teamSize < 1)
-    errors.teamSize = "Enter a whole number of people, 1 or more.";
+    errors.teamSize = t("project.err.teamSize");
   return errors;
 }

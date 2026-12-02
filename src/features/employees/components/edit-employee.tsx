@@ -14,6 +14,7 @@ import type {
 import type { ProfileAccess } from "../utils/profile-access";
 import { EmployeeForm } from "./employee-form";
 import { EmployeeNotFound } from "./employee-not-found";
+import { useLocale } from "@/stores/locale-store";
 
 export function EditEmployee({
   employeeId,
@@ -36,6 +37,7 @@ export function EditEmployee({
   jobPositions?: JobPositionOption[] | null;
   employmentTypes?: JobPositionOption[] | null;
 }) {
+  const { t } = useLocale();
   const router = useRouter();
   const { employeeById, updateEmployee, setNotice } = useEmployees();
   const employee = employeeById(employeeId);
@@ -44,13 +46,17 @@ export function EditEmployee({
 
   return (
     <>
-      <BackLink href={profileHref} label="Back to profile" />
+      <BackLink href={profileHref} label={t("common.backToProfile")} />
       <PageHeader
-        title={self ? "Update my profile" : `Edit ${employee.name}`}
+        title={
+          self
+            ? t("editEmployee.selfTitle")
+            : t("editEmployee.title", { name: employee.name })
+        }
         description={
           self
-            ? "Keep your details current. Your manager sets your job position, level, team lead and email."
-            : `Changes show up everywhere ${employee.name.split(" ")[0]} appears: talent search, matching and team assignments.`
+            ? t("editEmployee.selfLede")
+            : t("editEmployee.lede", { name: employee.firstName })
         }
       />
       <EmployeeForm
@@ -61,14 +67,17 @@ export function EditEmployee({
         levels={levels}
         jobPositions={jobPositions}
         employmentTypes={employmentTypes}
-        submitLabel="Save changes"
-        note="Skills are edited on their own page."
+        submitLabel={t("common.saveChanges")}
+        note={t("editEmployee.note")}
         cancelHref={profileHref}
         onSubmit={async (input) => {
           const result = await updateUserAction(employee.id, input);
           if (!result.ok) return result;
           updateEmployee(employee.id, input);
-          setNotice({ employeeId: employee.id, text: "Profile updated." });
+          setNotice({
+            employeeId: employee.id,
+            text: t("editEmployee.updated"),
+          });
           router.push(profileHref);
         }}
       />
