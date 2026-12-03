@@ -97,6 +97,13 @@ export function EmployeeProfile({
         <div className="profile-hero-actions">
           {editAction}
           <Link
+            className="button secondary"
+            href={paths.employeeResume(employee.id)}
+          >
+            <Icon name="download" size={15} />
+            {t("resume.open")}
+          </Link>
+          <Link
             className="button primary"
             href={isEmployee ? paths.myAssignments : paths.matching}
           >

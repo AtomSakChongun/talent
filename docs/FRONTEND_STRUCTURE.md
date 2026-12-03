@@ -107,6 +107,7 @@ stores ของ feature) ต้องอยู่ใน `app/` เพราะ�
 | `/talent/[id]`          | Employee profile        | `employees`  |
 | `/talent/[id]/edit`     | Edit profile (Manager: ทุกคน / คนอื่น: ของตัวเอง) | `employees` |
 | `/talent/[id]/skills`   | Manage skills           | `employees`  |
+| `/talent/[id]/resume`   | Resume (พิมพ์/บันทึกเป็น PDF ด้วย `window.print()`) | `employees`  |
 | `/my-profile`           | My profile (Employee)   | `employees`  |
 | `/projects`             | Project requirements    | `projects`   |
 | `/projects/[id]/edit`   | Edit project (Manager, Team Lead) | `projects`   |

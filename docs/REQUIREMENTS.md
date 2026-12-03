@@ -162,6 +162,7 @@
 | Employee Profile     | `/talent/[id]`        | Manager, Team Lead  | skill + ระดับ, โปรเจกต์ที่ทำอยู่, Project history, development goal |
 | Edit Profile         | `/talent/[id]/edit`   | Manager (ทุกคน, ทุกช่อง) / ทุก role (ของตัวเอง: ชื่อ, ประสบการณ์, goal — ตำแหน่ง/Access role/ระดับ/Team Lead/อีเมล Manager เป็นคนตั้ง) | แก้ profile, ยืนยันก่อนทิ้งการแก้ไข |
 | Manage Skills        | `/talent/[id]/skills` | ทุก role (ของตัวเอง) / Lead, Manager (ของคนอื่น) | เพิ่ม/ลบ skill, ตั้งระดับ, ตั้งเป็น development goal |
+| Resume               | `/talent/[id]/resume` | เหมือน Employee Profile | เรซูเม่จาก `GET /users/{id}/resume` ดาวน์โหลดเป็น PDF ผ่านหน้าต่างพิมพ์ของเบราว์เซอร์ (A4) |
 | Project Requirements | `/projects`           | Manager, Team Lead  | สร้างโปรเจกต์ (2 ขั้น: details, skills & team — ไม่มีวันที่) และดูรายการ |
 | Edit Project         | `/projects/[id]/edit` | Manager, Team Lead  | แก้รายละเอียดและ skill (ไม่ได้เมื่อ Completed) |
 | Project Detail       | `/projects/[id]`      | ทุก role (Employee ไม่เห็นคนแนะนำ) | รายละเอียดโปรเจกต์, skill ที่ทีมครอบคลุม/ยังขาด, คนแนะนำ, Shortlist → Confirm → Finalize, **End project** (Lead/Manager) |

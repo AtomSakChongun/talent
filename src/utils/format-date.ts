@@ -14,3 +14,12 @@ export function formatDate(date: string, locale: "en" | "th" = "en") {
     timeZone: TIME_ZONE,
   }).format(new Date(date.includes("T") ? date : `${date}T12:00:00Z`));
 }
+
+/** Month and year, e.g. "Dec 2026" or "ธ.ค. 2569". */
+export function formatMonth(date: string, locale: "en" | "th" = "en") {
+  return new Intl.DateTimeFormat(locale === "th" ? "th-TH" : "en-US", {
+    month: "short",
+    year: "numeric",
+    timeZone: TIME_ZONE,
+  }).format(new Date(date));
+}

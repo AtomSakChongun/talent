@@ -16,8 +16,6 @@ export function currentAssignment(
     .filter(
       (item) => item.projectId === projectId && item.employeeId === employeeId,
     )
-    .sort(
-      (a, b) => b.requestedAt.localeCompare(a.requestedAt) || b.id - a.id,
-    );
+    .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt) || b.id - a.id);
   return own.find((item) => isActiveAssignment(item.status)) ?? own[0];
 }

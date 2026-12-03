@@ -6,6 +6,7 @@ export const paths = {
   employee: (id: number) => `/talent/${id}`,
   editEmployee: (id: number) => `/talent/${id}/edit`,
   employeeSkills: (id: number) => `/talent/${id}/skills`,
+  employeeResume: (id: number) => `/talent/${id}/resume`,
   myProfile: "/my-profile",
   myAssignments: "/my-assignments",
   projects: "/projects",

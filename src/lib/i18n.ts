@@ -655,6 +655,17 @@ const en = {
   "demand.nobody": "No one has it yet",
   "action.loadInDemand": "load skills in demand",
   "addSkill.categoryPh": "Choose a category",
+  "resume.title": "Resume",
+  "resume.back": "Back to profile",
+  "resume.download": "Download PDF",
+  "resume.about": "Profile",
+  "resume.experience": "Experience",
+  "resume.skills": "Skills",
+  "resume.references": "References",
+  "resume.now": "Present",
+  "resume.years": "{count} years of experience",
+  "action.loadResume": "load the resume",
+  "resume.open": "Download resume",
 };
 
 export type MessageKey = keyof typeof en;
@@ -1269,6 +1280,17 @@ const th: Record<MessageKey, string> = {
   "demand.nobody": "ยังไม่มีใครมี",
   "action.loadInDemand": "โหลด skill ที่เป็นที่ต้องการ",
   "addSkill.categoryPh": "เลือกหมวดหมู่",
+  "resume.title": "เรซูเม่",
+  "resume.back": "กลับไปที่โปรไฟล์",
+  "resume.download": "ดาวน์โหลด PDF",
+  "resume.about": "ประวัติโดยย่อ",
+  "resume.experience": "ประสบการณ์",
+  "resume.skills": "ทักษะ",
+  "resume.references": "บุคคลอ้างอิง",
+  "resume.now": "ปัจจุบัน",
+  "resume.years": "ประสบการณ์ {count} ปี",
+  "action.loadResume": "โหลดเรซูเม่",
+  "resume.open": "ดาวน์โหลดเรซูเม่",
 };
 
 export const LOCALES = ["en", "th"] as const;
