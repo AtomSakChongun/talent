@@ -16,8 +16,11 @@ import { useLocale } from "@/stores/locale-store";
 export function ProjectBrief({
   projectId,
   loaded,
+  documentCount = 0,
 }: {
   projectId: number;
+  /** Files attached to the project, for the Documents button. */
+  documentCount?: number;
   /** The server's copy, for a project the list doesn't have yet. */
   loaded?: Project;
 }) {
@@ -137,37 +140,49 @@ export function ProjectBrief({
             </span>
           </div>
         </div>
-        {canManage && (
-          <div className="project-hero-actions">
-            <Link
-              className="button secondary"
-              href={paths.matching}
-              onClick={() => selectProject(project.id)}
-            >
-              {t("brief.compare")}
-            </Link>
-            <Link
-              className="button secondary"
-              href={paths.editProject(project.id)}
-            >
-              {t("brief.edit")}
-            </Link>
-            <button
-              className="button danger"
-              onClick={() => ask("delete")}
-              disabled={confirming !== null}
-            >
-              {t("brief.delete")}
-            </button>
-            <button
-              className="button danger"
-              onClick={() => ask("end")}
-              disabled={confirming !== null}
-            >
-              {t("brief.end")}
-            </button>
-          </div>
-        )}
+        <div className="project-hero-actions">
+          <Link
+            className="button secondary"
+            href={paths.projectDocuments(project.id)}
+          >
+            <Icon name="file" size={16} />
+            {t("docs.open")}
+            {documentCount > 0 && (
+              <span className="document-count">{documentCount}</span>
+            )}
+          </Link>
+          {canManage && (
+            <>
+              <Link
+                className="button secondary"
+                href={paths.matching}
+                onClick={() => selectProject(project.id)}
+              >
+                {t("brief.compare")}
+              </Link>
+              <Link
+                className="button secondary"
+                href={paths.editProject(project.id)}
+              >
+                {t("brief.edit")}
+              </Link>
+              <button
+                className="button danger"
+                onClick={() => ask("delete")}
+                disabled={confirming !== null}
+              >
+                {t("brief.delete")}
+              </button>
+              <button
+                className="button danger"
+                onClick={() => ask("end")}
+                disabled={confirming !== null}
+              >
+                {t("brief.end")}
+              </button>
+            </>
+          )}
+        </div>
       </div>
       {canManage && confirming && (
         <div

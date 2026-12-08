@@ -48,41 +48,6 @@ export async function Resume({ employeeId }: { employeeId: number }) {
           </section>
         )}
 
-        <section>
-          <h2>{t("resume.experience")}</h2>
-          {projects.length === 0 ? (
-            <p className="resume-prose">
-              {t("resume.years", { count: profile.experience })}
-            </p>
-          ) : (
-            projects.map((project, index) => (
-              <div className="resume-row" key={index}>
-                <p className="resume-when">
-                  {resumePeriod(
-                    project.started_at,
-                    project.ended_at,
-                    locale,
-                    t("resume.now"),
-                  )}
-                </p>
-                <div>
-                  <h3>
-                    {[project.job_position, project.name]
-                      .filter(Boolean)
-                      .join(" — ")}
-                  </h3>
-                  {project.client && (
-                    <p className="resume-org">{project.client}</p>
-                  )}
-                  {project.description && (
-                    <p className="resume-prose">{project.description}</p>
-                  )}
-                </div>
-              </div>
-            ))
-          )}
-        </section>
-
         {skills.length > 0 && (
           <section>
             <h2>{t("resume.skills")}</h2>
@@ -121,6 +86,41 @@ export async function Resume({ employeeId }: { employeeId: number }) {
             </div>
           </section>
         )}
+
+        <section>
+          <h2>{t("resume.experience")}</h2>
+          {projects.length === 0 ? (
+            <p className="resume-prose">
+              {t("resume.years", { count: profile.experience })}
+            </p>
+          ) : (
+            projects.map((project, index) => (
+              <div className="resume-row" key={index}>
+                <p className="resume-when">
+                  {resumePeriod(
+                    project.started_at,
+                    project.ended_at,
+                    locale,
+                    t("resume.now"),
+                  )}
+                </p>
+                <div>
+                  <h3>
+                    {[project.job_position, project.name]
+                      .filter(Boolean)
+                      .join(" — ")}
+                  </h3>
+                  {project.client && (
+                    <p className="resume-org">{project.client}</p>
+                  )}
+                  {project.description && (
+                    <p className="resume-prose">{project.description}</p>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </section>
       </article>
     </>
   );

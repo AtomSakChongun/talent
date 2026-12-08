@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BackLink } from "@/components/ui/back-link";
 import { paths } from "@/config/paths";
 import { getProject } from "@/features/projects/api/get-project";
+import { loadProjectDocuments } from "@/features/projects/api/get-project-documents";
 import { ProjectBrief } from "@/features/projects/components/project-brief";
 import { ProjectLoadError } from "@/features/projects/components/project-load-error";
 import { ProjectStaffing } from "@/features/staffing/components/project-staffing";
@@ -31,8 +32,9 @@ export default async function ProjectPage({
   // call needs cookies.
   await getSession();
   const projectId = Number(id);
-  const [project, t] = await Promise.all([
+  const [project, documents, t] = await Promise.all([
     getProject(projectId),
+    loadProjectDocuments(projectId),
     getTranslator(),
   ]);
 
@@ -43,7 +45,11 @@ export default async function ProjectPage({
         <ProjectLoadError />
       ) : (
         <>
-          <ProjectBrief projectId={projectId} loaded={project} />
+          <ProjectBrief
+            projectId={projectId}
+            loaded={project}
+            documentCount={documents?.documents.length ?? 0}
+          />
           <ProjectStaffing projectId={projectId} loaded={project} />
         </>
       )}

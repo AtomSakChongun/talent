@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
-import { SoonButton } from "@/components/ui/soon-button";
 import { Tag } from "@/components/ui/tag";
 import { paths } from "@/config/paths";
 import { usePagination } from "@/hooks/use-pagination";
@@ -23,6 +23,7 @@ const ANY_LOAD = 99;
 
 export function TalentProfiles({ canAdd }: { canAdd: boolean }) {
   const { t } = useLocale();
+  const router = useRouter();
   const employees = useSkilledEmployees(useEmployees().employees);
   const { activeProjectsOf } = useAssignments();
   const [query, setQuery] = useState("");
@@ -60,10 +61,6 @@ export function TalentProfiles({ canAdd }: { canAdd: boolean }) {
             placeholder={t("talent.search")}
           />
         </label>
-        <SoonButton>
-          <Icon name="filter" />
-          {t("common.filters")}
-        </SoonButton>
         <Select
           label={t("common.currentProjects")}
           value={maxProjects}
@@ -89,68 +86,85 @@ export function TalentProfiles({ canAdd }: { canAdd: boolean }) {
               <span />
             </div>
             {pager.pageItems.map((employee) => (
-              <button
-                className={`table-row ${
-                  selected?.id === employee.id ? "selected" : ""
-                }`}
-                key={employee.id}
-                onClick={() => setSelected(employee)}
-                aria-pressed={selected?.id === employee.id}
-              >
-                <div className="employee-cell">
-                  <Avatar employee={employee} />
-                  <div>
-                    <strong>{employee.name}</strong>
-                    <span>{jobTitleOf(employee.role)}</span>
+              <div className="table-row-wrap" key={employee.id}>
+                <button
+                  className={`table-row ${
+                    selected?.id === employee.id ? "selected" : ""
+                  }`}
+                  // Click previews in the side panel; double-click opens the profile.
+                  onClick={() => setSelected(employee)}
+                  onDoubleClick={() => router.push(paths.employee(employee.id))}
+                  aria-pressed={selected?.id === employee.id}
+                >
+                  <div className="employee-cell">
+                    <Avatar employee={employee} />
+                    <div>
+                      <strong>{employee.name}</strong>
+                      <span>{jobTitleOf(employee.role)}</span>
+                    </div>
                   </div>
-                </div>
-                <div className="tags">
-                  {employee.skills.slice(0, 2).map((skill) => (
-                    <Tag key={skill}>{skill}</Tag>
-                  ))}
-                  {employee.skills.length > 2 && (
-                    <Tag muted>+{employee.skills.length - 2}</Tag>
-                  )}
-                </div>
-                <div>
-                  <strong>
-                    {t(
-                      employee.experience === 1
-                        ? "common.year"
-                        : "common.years",
-                      {
-                        count: employee.experience,
-                      },
+                  <div className="tags">
+                    {employee.skills.length === 0 && (
+                      <span className="cell-sub">{t("talent.noSkills")}</span>
                     )}
-                  </strong>
-                  <span className="cell-sub">{employee.level}</span>
-                </div>
-                <div className="availability-cell">
-                  {(() => {
-                    const current = activeProjectsOf(employee.id);
-                    return (
-                      <>
-                        <strong>
-                          {current.length
-                            ? t(
-                                current.length === 1
-                                  ? "common.projectCount.one"
-                                  : "common.projectCount.other",
-                                { count: current.length },
-                              )
-                            : t("available.free")}
-                        </strong>
-                        <span>
-                          {current.length
-                            ? current.map((project) => project.name).join(", ")
-                            : t("common.notOnProject")}
-                        </span>
-                      </>
-                    );
-                  })()}
-                </div>
-                <Icon name="chevron" size={17} />
-              </button>
+                    {employee.skills.slice(0, 2).map((skill) => (
+                      <Tag key={skill}>{skill}</Tag>
+                    ))}
+                    {employee.skills.length > 2 && (
+                      <Tag muted>+{employee.skills.length - 2}</Tag>
+                    )}
+                  </div>
+                  <div>
+                    <strong>
+                      {t(
+                        employee.experience === 1
+                          ? "common.year"
+                          : "common.years",
+                        {
+                          count: employee.experience,
+                        },
+                      )}
+                    </strong>
+                    <span className="cell-sub">{employee.level}</span>
+                  </div>
+                  <div className="availability-cell">
+                    {(() => {
+                      const current = activeProjectsOf(employee.id);
+                      return (
+                        <>
+                          <strong>
+                            {current.length
+                              ? t(
+                                  current.length === 1
+                                    ? "common.projectCount.one"
+                                    : "common.projectCount.other",
+                                  { count: current.length },
+                                )
+                              : t("available.free")}
+                          </strong>
+                          <span>
+                            {current.length
+                              ? current
+                                  .map((project) => project.name)
+                                  .join(", ")
+                              : t("common.notOnProject")}
+                          </span>
+                        </>
+                      );
+                    })()}
+                  </div>
+                  {/* Room for the profile link, which can't sit inside a button. */}
+                  <span aria-hidden="true" />
+                </button>
+                <Link
+                  className="row-open"
+                  href={paths.employee(employee.id)}
+                  aria-label={t("talent.openProfile", { name: employee.name })}
+                  title={t("talent.openProfile", { name: employee.name })}
+                >
+                  <Icon name="chevron" size={17} />
+                </Link>
+              </div>
             ))}
           </div>
           <Pagination

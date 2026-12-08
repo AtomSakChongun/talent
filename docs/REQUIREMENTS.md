@@ -166,6 +166,7 @@
 | Project Requirements | `/projects`           | Manager, Team Lead  | สร้างโปรเจกต์ (2 ขั้น: details, skills & team — ไม่มีวันที่) และดูรายการ |
 | Edit Project         | `/projects/[id]/edit` | Manager, Team Lead  | แก้รายละเอียดและ skill (ไม่ได้เมื่อ Completed) |
 | Project Detail       | `/projects/[id]`      | ทุก role (Employee ไม่เห็นคนแนะนำ) | รายละเอียดโปรเจกต์, skill ที่ทีมครอบคลุม/ยังขาด, คนแนะนำ, Shortlist → Confirm → Finalize, **End project** (Lead/Manager) |
+| Project Documents    | `/projects/[id]/documents` | ทุก role (Lead, Manager เพิ่ม/แก้/ลบ) | เอกสารแนบของโปรเจกต์: โฟลเดอร์ (สร้าง/เปลี่ยนชื่อ/ลบพร้อมของข้างใน, ซ้อนได้, breadcrumb), ค้นหาทุกโฟลเดอร์, กรองประเภท, อัปโหลด (ลากวางได้), เปิด, ดาวน์โหลด, แก้ชื่อ/ประเภท/ย้ายโฟลเดอร์, ลบ |
 | Smart Matching       | `/matching`           | Manager, Team Lead  | จัดอันดับผู้สมัครพร้อมเหตุผล, เพิ่มเข้า shortlist             |
 | Team Assignments     | `/assignments`        | Manager (ทุกคน), Team Lead (ทีมตัวเองรวมตัวเอง) | ใครทำโปรเจกต์อะไรอยู่ตอนนี้, ใครว่าง, คำเชิญที่รอตอบ |
 | My Profile           | `/my-profile`         | Employee            | profile ของตัวเอง + Project history                      |
@@ -199,6 +200,7 @@
 | แยกเมนู/สิทธิ์ตาม role                     | ✅ role มาจาก `role_id` ของ account ที่ login (1 Employee, 2 Team Leader, 3 Manager → `ROLE_BY_ID`) — ไม่มีตัวสลับ role (Demo) แล้ว |
 | Login / Authentication                   | ✅ เรียก API จริง `POST {API_BASE_URL}/users/login` (`features/auth/api/authenticate.ts`) → เก็บ access token ใน cookie httpOnly `tm_access_token` + session cookie ที่เซ็น HMAC (หมดอายุตาม `expires_in`), `src/proxy.ts` กันทุกหน้า, Log out ลบทั้งสอง cookie — role map จาก `role_id` ที่ `ROLE_BY_ID` (`src/config/auth.ts`) |
 | Backend + Database | ✅ Projects และ Assignments ใช้ API จริงแล้ว (`/projects`, `/assignments`) รวมแก้ไข/ลบโปรเจกต์; shortlist และสถานะอ่านแจ้งเตือนยังอยู่ใน memory |
+| เอกสารแนบของโปรเจกต์ (เพิ่ม/ดู/แก้/ลบ) | ✅ API จริง (`/projects/{id}/documents`, `/documents/{id}`, `/folders/{id}`) ไฟล์อยู่ใน Supabase Storage — UI ในหน้า `/projects/[id]/documents` (Lead/Manager จัดการได้, ทุกคนเปิดดูได้, ไฟล์ ≤ 50 MB ตรงกับ bucket, เปิดดูในหน้าได้: PDF/รูป/วิดีโอ/เสียง/ข้อความ ด้วยเบราว์เซอร์, Word .docx ด้วย `docx-preview`, Excel/CSV ด้วย SheetJS `xlsx`) |
 | Current projects หลัง Accept               | ✅ ทำแล้ว คำนวณจาก assignment ที่ Accepted (`activeProjectsOf`)    |
 | Project status เปลี่ยนเป็น Staffed อัตโนมัติ | ✅ server เป็นคนคำนวณ |
 

@@ -360,7 +360,8 @@ export function EmployeeForm({
     );
     setSaving(false);
     if (!failed) return;
-    if (failed.field) {
+    // A read-only field (e.g. Team Lead on your own profile) can't show an error.
+    if (failed.field && document.getElementById(FIELD_IDS[failed.field])) {
       setErrors({ [failed.field]: failed.message });
       focusField(failed.field);
     } else {

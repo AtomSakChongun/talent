@@ -111,6 +111,7 @@ stores ของ feature) ต้องอยู่ใน `app/` เพราะ�
 | `/my-profile`           | My profile (Employee)   | `employees`  |
 | `/projects`             | Project requirements    | `projects`   |
 | `/projects/[id]/edit`   | Edit project (Manager, Team Lead) | `projects`   |
+| `/projects/[id]/documents` | Project documents (ทุก role ดู/ดาวน์โหลด, Lead/Manager เพิ่ม/แก้/ลบ) | `projects` |
 | `/projects/[id]`        | Project detail + recommendations | `projects` (brief) + `staffing` (coverage, shortlist, recommended) |
 | `/matching`             | Smart matching          | `staffing`   |
 | `/assignments`          | Team assignments (ใครทำอะไรอยู่) | `staffing` |
@@ -174,6 +175,7 @@ export async function getEmployee(id: number): Promise<Employee | undefined> {
 - `src/stores/assignments-store.tsx` — assignment ที่ Lead ส่งแล้ว (Pending/Accepted/Declined) + การแจ้งเตือนแยกตาม role
   ใช้ร่วมกันระหว่าง Assignment Workflow, My Assignments และกระดิ่งใน topbar (เป็น shared เพราะ layout ใช้ด้วย)
   โปรเจกต์ที่คนหนึ่งทำอยู่ใช้ `activeProjectsOf(id)` และประวัติใช้ `historyOf(id)` จาก store นี้เท่านั้น (ห้ามคำนวณเอง); จบโปรเจกต์ด้วย `endProject(id)` ของ `projects-store`; Employee ได้เฉพาะ assignment ของตัวเอง จำนวนคนในทีมให้ใช้ `project.acceptedCount`
+- `src/features/projects/hooks/use-project-documents.ts` — เอกสารแนบของโปรเจกต์ โหลดจาก `GET /projects/{id}/documents` ในหน้า แล้วแก้ผ่าน server actions (`actions/documents.ts`); อัปโหลด 3 ขั้น: ขอ signed URL → browser `PUT` ไฟล์ตรงไป Supabase Storage (`utils/put-file.ts`, ไม่ผ่าน Next) → `POST /documents/{id}/complete`; เปิด/ดาวน์โหลดด้วย signed URL ที่ขอใหม่ทุกครั้ง (หมดอายุ 5 นาที) (โฟลเดอร์ซ้อนกันได้ + อัปโหลด/เปิด/ดาวน์โหลด/แก้ชื่อ-ประเภท/ย้ายโฟลเดอร์/ลบ; logic ต้นไม้โฟลเดอร์อยู่ใน `utils/folder-tree.ts`); เปิดดูไฟล์ด้วย `DocumentViewer` (`<dialog>`) ซึ่ง lazy-load `docx-preview` (Word) และ `xlsx` (SheetJS จาก cdn.sheetjs.com เพราะเวอร์ชันบน npm เก่าและมีช่องโหว่) แสดงในหน้า `/projects/[id]/documents` (ปุ่ม Documents ในหน้า Project detail)
 - `src/features/staffing/stores/shortlist-store.tsx` — shortlist แยกตามโปรเจกต์ (สถานะ Shortlisted/Confirmed ยังอยู่ฝั่ง Lead จนกว่าจะกด Finalize)
 
 ทั้งหมดเป็น React Context; projects/assignments/skills/คำขอ โหลดจาก API ใน layout ส่วน shortlist และสถานะอ่านแจ้งเตือนอยู่ใน memory (หายเมื่อ reload) — `AppProvider` มี `key` ต่อการ login จึงเริ่มใหม่ทุกครั้ง

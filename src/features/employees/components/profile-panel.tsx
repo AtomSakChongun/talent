@@ -57,18 +57,29 @@ export function ProfilePanel({
             </div>
             <div>
               <span>{t("common.currentProjects")}</span>
-              <strong className="green-text">
-                {current.length || t("available.free")}
+              <strong className={current.length ? undefined : "green-text"}>
+                {current.length
+                  ? t(
+                      current.length === 1
+                        ? "common.projectCount.one"
+                        : "common.projectCount.other",
+                      { count: current.length },
+                    )
+                  : t("available.free")}
               </strong>
             </div>
           </div>
           <div className="profile-section">
             <h3>{t("common.skills")}</h3>
-            <div className="tags">
-              {employee.skills.map((skill) => (
-                <Tag key={skill}>{skill}</Tag>
-              ))}
-            </div>
+            {employee.skills.length ? (
+              <div className="tags">
+                {employee.skills.map((skill) => (
+                  <Tag key={skill}>{skill}</Tag>
+                ))}
+              </div>
+            ) : (
+              <p className="team-empty">{t("talent.noSkills")}</p>
+            )}
           </div>
           <div className="profile-section">
             <h3>{t("panel.recent")}</h3>
@@ -94,12 +105,17 @@ export function ProfilePanel({
               <p className="team-empty">{t("panel.noProjects")}</p>
             )}
           </div>
-          <div className="goal-box">
-            <span>
-              <Icon name="target" size={17} />
-            </span>
-            <p>{employee.goal}</p>
-          </div>
+          {employee.goal?.trim() && (
+            <div className="profile-section">
+              <h3>{t("profileSide.goal")}</h3>
+              <div className="goal-box">
+                <span>
+                  <Icon name="target" size={17} />
+                </span>
+                <p>{employee.goal}</p>
+              </div>
+            </div>
+          )}
           <Link
             className="button primary full"
             href={paths.employee(employee.id)}
