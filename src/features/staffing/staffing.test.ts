@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Assignment, AssignmentStatus } from "@/types/models";
+import type {
+  Assignment,
+  AssignmentStatus,
+  Employee,
+  Project,
+} from "@/types/models";
 import { currentAssignment } from "@/utils/current-assignment";
 import { formatDate } from "@/utils/format-date";
 import {
@@ -8,6 +13,7 @@ import {
   toAssignment,
   toInviteBody,
 } from "./api/assignment-response";
+import { getMatch } from "./utils/get-match";
 import { inviteFailureText } from "./utils/invite-failure";
 
 const row = {
@@ -44,6 +50,15 @@ test("match scores are whole numbers from 0 to 98", () => {
     toInviteBody(scores).invites.map((invite) => invite.match_score),
     [88, 98, 0],
   );
+});
+
+test("a perfect match earns 100 points, shown as 98", () => {
+  const { parts, score } = getMatch(
+    { skills: ["React"], role: "Frontend Developer", experience: 12 } as Employee,
+    { skills: ["React"], role: "Frontend Developer" } as Project,
+  );
+  assert.deepEqual(parts, { skills: 60, capacity: 20, experience: 10, role: 10 });
+  assert.equal(score, 98);
 });
 
 test("a reason is only sent with a decline", () => {

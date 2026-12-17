@@ -4,10 +4,10 @@ import type { Match } from "../types";
 import { useLocale } from "@/stores/locale-store";
 
 const PARTS = [
-  { key: "skills", label: "score.skills", max: 65 },
+  { key: "skills", label: "score.skills", max: 60 },
   { key: "capacity", label: "score.free", max: 20 },
-  { key: "experience", label: "score.experience", max: 8 },
-  { key: "role", label: "score.role", max: 8 },
+  { key: "experience", label: "score.experience", max: 10 },
+  { key: "role", label: "score.role", max: 10 },
 ] as const;
 
 // The score as a number plus the points behind it, instead of a bare ring.

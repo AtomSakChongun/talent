@@ -21,12 +21,12 @@ export function getMatch(
   const roleBoost = employee.role
     .toLowerCase()
     .includes(project.role.split(" ")[0].toLowerCase())
-    ? 8
+    ? 10
     : 0;
   const parts = {
-    skills: Math.round(skillScore * 65),
+    skills: Math.round(skillScore * 60),
     capacity: capacityScore(activeProjects),
-    experience: Math.min(employee.experience, 8),
+    experience: Math.min(employee.experience, 10),
     role: roleBoost,
   };
   const score = Math.min(

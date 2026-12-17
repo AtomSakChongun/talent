@@ -24,7 +24,7 @@ Matching is evidence-based, not a black box: every recommendation shows its reas
 
 - Flow: project created → Smart Matching ranks candidates → lead shortlists → confirms → finalizes → employee accepts or declines → project becomes Staffed when enough people accept → a lead ends the project, which moves it into every member's history (`docs/REQUIREMENTS.md` §4).
 - Projects have no planned start or end date; they run until a Team Lead or Manager ends them.
-- Match score: required-skill coverage ×65, up to 20 for being on few projects (20 − 8 per current project), experience up to 8, +8 for a matching primary role, capped at 98 (`src/features/staffing/utils/get-match.ts`).
+- Match score: required-skill coverage ×60, up to 20 for being on few projects (20 − 8 per current project), experience up to 10, +10 for a matching primary role, capped at 98 (`src/features/staffing/utils/get-match.ts`).
 - Workload is shown as the list of projects someone is on right now, never as a percentage.
 - A Team Lead is also a member of their own team and can be assigned to projects.
 
